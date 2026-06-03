@@ -28,6 +28,7 @@ __all__ = [
     "PATH_ESCAPE",
     "UNKNOWN_PHASE",
     "UNKNOWN_ENTITY_TYPE",
+    "INVALID_ENTITY_ID",
     "EVIDENCE_TOO_LARGE",
     "INVALID_EVIDENCE",
     "LOG_APPEND_ERROR",
@@ -44,6 +45,11 @@ __all__ = [
 # stamp: contract membership
 UNKNOWN_PHASE = "UNKNOWN_PHASE"
 UNKNOWN_ENTITY_TYPE = "UNKNOWN_ENTITY_TYPE"
+
+# next_action: entity-id (slug) charset/length validation before token substitution
+# (driver-resolution SEC-DR-1). A malformed entity_type still maps to the canonical
+# UNKNOWN_ENTITY_TYPE above; INVALID_ENTITY_ID is for a bad/oversized {slug}.
+INVALID_ENTITY_ID = "INVALID_ENTITY_ID"
 
 # stamp: evidence bounding
 EVIDENCE_TOO_LARGE = "EVIDENCE_TOO_LARGE"

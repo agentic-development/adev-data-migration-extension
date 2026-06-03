@@ -106,3 +106,71 @@ def test_resolve_driver_unbound_returns_none(tmp_path):
 def test_resolve_driver_unbound_entity_type_returns_none(tmp_path):
     contract = _write_contract(tmp_path)
     assert next_action.resolve_driver(contract, "no_such_type", "MODEL") is None
+
+
+# ---------------------------------------------------------------------------
+# Task 3 — charset/length-validated positional token substitution (SEC-DR-1)
+# ---------------------------------------------------------------------------
+
+
+def test_validate_entity_parts_accepts_valid():
+    # No raise == valid.
+    next_action.validate_entity_parts("transformation_pipeline", "order_summary")
+    next_action.validate_entity_parts("ingestion_pipeline", "orders-2024_v1")
+
+
+def test_validate_entity_parts_rejects_slug_metacharacter():
+    from lifecycle_errors import LifecycleError
+
+    for bad in ("order/summary", "order;rm", "order summary", "$(whoami)", "a`b`"):
+        try:
+            next_action.validate_entity_parts("transformation_pipeline", bad)
+        except LifecycleError as exc:
+            assert exc.code == "INVALID_ENTITY_ID"
+            assert exc.exit_code == 2
+        else:  # pragma: no cover
+            raise AssertionError(f"expected INVALID_ENTITY_ID for slug {bad!r}")
+
+
+def test_validate_entity_parts_rejects_oversized_slug():
+    from lifecycle_errors import LifecycleError
+
+    oversized = "a" * 129
+    try:
+        next_action.validate_entity_parts("transformation_pipeline", oversized)
+    except LifecycleError as exc:
+        assert exc.code == "INVALID_ENTITY_ID"
+        # Echo is bounded — never echoes the full oversized id.
+        assert len(str(exc)) < 200
+    else:  # pragma: no cover
+        raise AssertionError("expected INVALID_ENTITY_ID for oversized slug")
+
+
+def test_validate_entity_parts_rejects_bad_entity_type():
+    from lifecycle_errors import LifecycleError
+
+    try:
+        next_action.validate_entity_parts("Bad-Type", "order_summary")
+    except LifecycleError as exc:
+        assert exc.code == "UNKNOWN_ENTITY_TYPE"  # canonical shared code
+    else:  # pragma: no cover
+        raise AssertionError("expected UNKNOWN_ENTITY_TYPE for malformed entity_type")
+
+
+def test_substitute_command_resolves_all_tokens():
+    out = next_action.substitute_command(
+        ["migrate", "model", "{entity}", "{slug}", "--type={entity_type}"],
+        entity="transformation_pipeline:order_summary",
+        slug="order_summary",
+        entity_type="transformation_pipeline",
+    )
+    assert out == [
+        "migrate",
+        "model",
+        "transformation_pipeline:order_summary",
+        "order_summary",
+        "--type=transformation_pipeline",
+    ]
+    # No placeholder remains anywhere, and the result is a list (never string-joined).
+    assert isinstance(out, list)
+    assert all("{" not in tok and "}" not in tok for tok in out)

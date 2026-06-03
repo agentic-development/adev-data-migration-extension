@@ -36,10 +36,23 @@ Usage::
 
 from __future__ import annotations
 
-from lifecycle_errors import UNKNOWN_ENTITY_TYPE, LifecycleError, bound_echo
+import re
+
+from lifecycle_errors import (
+    INVALID_ENTITY_ID,
+    UNKNOWN_ENTITY_TYPE,
+    LifecycleError,
+    bound_echo,
+)
 from phase_contract import skill_by_phase
 
 P_UNKNOWN = "P_UNKNOWN"
+
+# SEC-DR-1 charsets. ENTITY_TYPE_NAME_RE matches the contract loader's entity-type
+# charset (single canonical source). SLUG_RE additionally permits '-' (kebab slugs).
+ENTITY_TYPE_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+SLUG_RE = re.compile(r"^[a-z0-9_\-]+$")
+MAX_SLUG_LEN = 128
 
 
 def next_phase(contract: dict, entity_type: str, current_phase: str) -> str | None:
@@ -85,3 +98,47 @@ def resolve_driver(contract: dict, entity_type: str, phase: str) -> dict | None:
     """
     sbp = skill_by_phase(contract)
     return sbp.get((entity_type, phase))
+
+
+def validate_entity_parts(entity_type: str, slug: str) -> None:
+    """Charset/length-validate the entity id parts BEFORE any token substitution.
+
+    SEC-DR-1: a ``{slug}`` carrying a shell metacharacter or exceeding 128 chars, or an
+    ``{entity_type}`` violating ``^[a-z][a-z0-9_]*$``, is rejected here — before any
+    value reaches the argv. Raises :class:`LifecycleError` (exit 2):
+
+    * malformed/oversized ``slug`` → ``INVALID_ENTITY_ID``
+    * malformed ``entity_type``    → ``UNKNOWN_ENTITY_TYPE`` (canonical shared code)
+
+    The echoed id is bounded via :func:`bound_echo` so an oversized or credential-shaped
+    value is never reflected in full (Principle 4). Length is checked before charset so a
+    huge string is rejected without scanning it.
+    """
+    if not ENTITY_TYPE_NAME_RE.match(entity_type):
+        raise LifecycleError(UNKNOWN_ENTITY_TYPE, bound_echo(entity_type))
+    if len(slug) > MAX_SLUG_LEN:
+        raise LifecycleError(
+            INVALID_ENTITY_ID, f"{bound_echo(slug)} (len {len(slug)} > {MAX_SLUG_LEN})"
+        )
+    if not SLUG_RE.match(slug):
+        raise LifecycleError(INVALID_ENTITY_ID, bound_echo(slug))
+
+
+def substitute_command(
+    command: list[str], *, entity: str, slug: str, entity_type: str
+) -> list[str]:
+    """Positionally substitute the orchestrator tokens into each argv element.
+
+    Mirrors :func:`probe_phase._substitute` exactly: each token replaces a whole/partial
+    argv element by string replacement; the list is **never** concatenated into a single
+    string. The returned argv MUST be executed ``shell=False`` (SEC-DR-1) — that, plus
+    the charset validation in :func:`validate_entity_parts`, is what keeps a
+    contract-supplied argv safe.
+    """
+    mapping = {"entity": entity, "slug": slug, "entity_type": entity_type}
+    out: list[str] = []
+    for token in command:
+        for key, value in mapping.items():
+            token = token.replace("{" + key + "}", value)
+        out.append(token)
+    return out
