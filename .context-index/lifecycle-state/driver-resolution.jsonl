@@ -5,3 +5,7 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"FAIL","notes":"BLOCKER: require shell=False/no string-join end-to-end (incl probe_phase); clarify which token validated; length-bound entity id.","ts":"2026-06-03T14:59:10.886Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"document driver=name, driver_kind=kind aliasing; state UNRESOLVED->no-driver trigger.","ts":"2026-06-03T14:59:10.952Z"}
 {"event":"step_completed","step":"review","verdict":"FAIL","ts":"2026-06-03T14:59:11.038Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev2 re-review: prior blocker resolved; tagged-union/edge-shape/global-gate seams consistent.","ts":"2026-06-03T15:58:30.815Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: shell=False normative + propagated; charset/length/entity-cap/cycle bounds satisfied; no regressions.","ts":"2026-06-03T15:58:30.885Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: per-edge override removed; *_UNAVAILABLE aligned; naming/edge/status seams consistent; no code collisions.","ts":"2026-06-03T15:58:30.954Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T15:58:31.043Z"}

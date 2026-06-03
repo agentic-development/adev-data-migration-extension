@@ -1,21 +1,16 @@
 # Architecture Review: dependency-graph-and-frontier
 
-> **Date:** 2026-06-03 · **Verdict:** BLOCK
-> **last-reviewed-revision:** 1
-> **file-sha:** a6217bd866a9a4ef68a48e642a653336dfdaab115ec7419b17d6e3b19e8dd013
+> **Date:** 2026-06-03 · **Verdict:** PASS (rev 2 re-review)
+> **last-reviewed-revision:** 2
+> **file-sha:** d34824ede6ae7b35d9cdf8f22b7cbc84dac94fc8818a9a3a51273cac649877d4
 
-Suite review. Reviewers: structural-architect (**BLOCK**), security-reviewer (PASS_WITH_NOTES), consistency-analyzer (**BLOCK**).
+## History
+- **rev 1:** BLOCK — SA-5/CON-6 (`required_upstream_phase` "overridable per edge" unrepresentable in contract/EntitySource); CON-4 (`*_UNAVAILABLE` error-name asymmetry).
+- **rev 2:** revised to global `default_required_upstream_phase` only (per-edge override deferred); `ENTITY_SOURCE_UNAVAILABLE` ↔ `STATUS_SINK_UNAVAILABLE` aligned; `terminal` removed from blocked reasons (separate partition); per-entity `unresolved` caught as `no-driver` (no exit propagation); `{from,to}` edge shape stated; `ENTITY_SET_TOO_LARGE` + bounded `DEPENDENCY_CYCLE` list; bounded dangling-upstream id echo.
 
-## Blockers
-- **SA-5 / CON-6** (`structural-architect:interface-mismatch:7c1a9e44`, anchor `#consumed-contract--entitysource-provided-by-task-backends`): AC promises `required_upstream_phase` "overridable per edge," but neither the `migration-phases@1` contract (`dependencies.default_required_upstream_phase` is global) nor the EntitySource `upstreams: ["<id>"]` shape can carry a per-edge value. **Resolve:** drop "overridable per edge" for v1 (global default only) — simplest, matches contract + interface.
-- **CON-4** (`consistency-analyzer:error-code-collision:a1b2c3d4`, anchor `#error-cases`): `ENTITY_SOURCE_UNAVAILABLE` vs `backend-status-projection`'s `BACKEND_UNAVAILABLE` are asymmetric. **Resolve:** align to `ENTITY_SOURCE_UNAVAILABLE` / `STATUS_SINK_UNAVAILABLE`.
+## rev 2 re-review (3 dimensions)
+structural-architect **PASS**, security-reviewer **PASS**, consistency-analyzer **PASS** — both blockers resolved, no regressions, error-code taxonomy collision-free across the suite.
 
-## Warnings / suggestions
-- **SA-6**: remove `terminal` from the `phase_blocked` reason enum (it's a separate partition class; terminal entities are excluded, not blocked); specify reason precedence when multiple apply.
-- **SA-7 / CON-5 / CON-11**: state that the frontier catches `next_action`'s per-entity exit-3 UNRESOLVED as `no-driver` (does not propagate the exit code); terminal detection reads `terminal:true`, not `next_phase==null`.
-- **CON-2**: state edges are materialized as `{from: downstream, to: upstream}` to match `sync_edges`.
-- **SEC-DG-1**: max-entity-count guard (`ENTITY_SET_TOO_LARGE`).
-- **SEC-DG-2/3**: validate/bound upstream ids and the `DEPENDENCY_CYCLE:<entities>` member list in output.
+> Advisory (non-blocking): the charter's `DependencyEdge` Domain-Model row still lists a per-edge `required_upstream_phase` — v1-aspirational only; no consumed contract carries it. Worth aligning the charter row in a future pass.
 
-## Summary
-BLOCK on SA-5/CON-6 (per-edge override) + CON-4 (error-code naming). Resolve via `/adev:specify --revise`, then re-review.
+**Verdict: PASS.** Ready for `/adev:plan`.

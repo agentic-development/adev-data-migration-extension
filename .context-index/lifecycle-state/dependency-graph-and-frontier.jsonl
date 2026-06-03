@@ -5,3 +5,7 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"max-entity-count guard; validate/bound upstream ids + cycle member list in output.","ts":"2026-06-03T14:59:11.171Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"FAIL","notes":"BLOCKER CON-6: per-edge override no schema backing; CON-4 align *_UNAVAILABLE names; state {from,to} edge shape + UNRESOLVED->no-driver.","ts":"2026-06-03T14:59:11.237Z"}
 {"event":"step_completed","step":"review","verdict":"FAIL","ts":"2026-06-03T14:59:11.323Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev2 re-review: prior blocker resolved; tagged-union/edge-shape/global-gate seams consistent.","ts":"2026-06-03T15:58:31.112Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: shell=False normative + propagated; charset/length/entity-cap/cycle bounds satisfied; no regressions.","ts":"2026-06-03T15:58:31.178Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: per-edge override removed; *_UNAVAILABLE aligned; naming/edge/status seams consistent; no code collisions.","ts":"2026-06-03T15:58:31.246Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T15:58:31.337Z"}
