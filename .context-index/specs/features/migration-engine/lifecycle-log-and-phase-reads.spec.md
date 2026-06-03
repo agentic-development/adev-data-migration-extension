@@ -6,13 +6,27 @@
 ---
 charter: migration-engine
 kind: behavioral
-status: review-passed
+status: implemented
 risk_level: medium
 milestone: v1
 revision: 3
 charter-revision: 4
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "1c630d1"
+  files:
+    - extensions/data-migration/engine/get_phase.py
+    - extensions/data-migration/engine/lifecycle_errors.py
+    - extensions/data-migration/engine/lifecycle_log.py
+    - extensions/data-migration/engine/probe_phase.py
+    - extensions/data-migration/engine/stamp.py
+    - extensions/data-migration/engine/tests/test_get_phase.py
+    - extensions/data-migration/engine/tests/test_lifecycle_fixture_target.py
+    - extensions/data-migration/engine/tests/test_lifecycle_log.py
+    - extensions/data-migration/engine/tests/test_probe_phase.py
+    - extensions/data-migration/engine/tests/test_stamp.py
+  computed-at: "2026-06-03T21:36:34.788Z"
 ---
 
 ## Behavioral Contract

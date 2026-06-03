@@ -1,0 +1,37 @@
+{
+  "spec": ".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.spec.md",
+  "milestone": "v1",
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T21:20:12.595Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:24:37.989Z",
+      "verdict": "plan-created",
+      "notes": "6 tasks; epic-5"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:25:41.753Z",
+      "verdict": "6 auto-agent"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-03T21:20:12.521Z",
+  "updated": "2026-06-03T21:25:41.753Z"
+}

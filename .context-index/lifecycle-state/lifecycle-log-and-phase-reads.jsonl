@@ -9,3 +9,24 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev3: skipped[] lists line numbers not content; ids still bounded; not-probeable=exit3 is status-only. No new surface.","ts":"2026-06-03T16:14:46.639Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev3: exit-code space + tolerated-fault keys consistent across all 5 specs; no collisions.","ts":"2026-06-03T16:14:46.683Z"}
 {"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T16:14:46.746Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T21:20:44.102Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-1","status":"pending","notes":null,"ts":"2026-06-03T21:23:55.853Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-2","status":"pending","notes":null,"ts":"2026-06-03T21:23:55.906Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-3","status":"pending","notes":null,"ts":"2026-06-03T21:23:55.956Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-4","status":"pending","notes":null,"ts":"2026-06-03T21:23:56.009Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-5","status":"pending","notes":null,"ts":"2026-06-03T21:23:56.059Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-6","status":"pending","notes":null,"ts":"2026-06-03T21:23:56.111Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T21:24:18.539Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T21:26:09.258Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-1","status":"in_progress","notes":null,"ts":"2026-06-03T21:27:26.022Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-1","status":"done","notes":"lifecycle_errors named codes + LifecycleError","ts":"2026-06-03T21:28:47.073Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-2","status":"in_progress","notes":null,"ts":"2026-06-03T21:28:47.075Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-2","status":"done","notes":"lifecycle_log reader/writer: iter_events/last_transition/validate_evidence/append_transition","ts":"2026-06-03T21:30:32.832Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-3","status":"in_progress","notes":null,"ts":"2026-06-03T21:30:32.834Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-3","status":"done","notes":"stamp CLI: contract-validated atomic append, named errors","ts":"2026-06-03T21:32:57.413Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-4","status":"in_progress","notes":null,"ts":"2026-06-03T21:32:57.415Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-4","status":"done","notes":"get_phase CLI: entity-filtered current phase, skipped[] surfaced","ts":"2026-06-03T21:33:55.082Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-03T21:33:55.084Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-5","status":"done","notes":"probe_phase CLI: shell=False probe runner, 0/1/2/3 exit convention","ts":"2026-06-03T21:35:21.859Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-6","status":"in_progress","notes":null,"ts":"2026-06-03T21:35:21.861Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md","task_id":"task-6","status":"done","notes":"fixture-target stamp->get_phase->probe round-trip over reference contract","ts":"2026-06-03T21:36:10.649Z"}
