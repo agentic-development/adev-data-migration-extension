@@ -6,7 +6,7 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-pending
+status: review-passed
 risk_level: high
 milestone: v1
 revision: 3

@@ -4,8 +4,10 @@
 > **Spec:** .context-index/specs/features/migration-engine/phase-contract-core.spec.md
 > **Charter:** .context-index/specs/features/migration-engine/charter.md
 > **Verdict:** PASS_WITH_NOTES (consolidated — see note)
-> **last-reviewed-revision:** 2
-> **file-sha:** f32fdfb41a6de54765a6da935e9e40f0369002eb05c27d960444c24b86e8bc13
+> **last-reviewed-revision:** 3
+> **file-sha:** 85c03c2666a1171ff30acfe2b40ca95229358c993e428197d0c81ad28cebd2b3
+>
+> **rev 3 (doc-only):** removed the stale "pipeline expansion deferred per charter" parenthetical now that the macro is v1 (expansion belongs to migrate-orchestrate; the loader still performs no expansion). No behavioral change.
 >
 > **Notes applied:** all legitimate findings folded into spec revision 2 (SKILL_BY_PHASE full-object shape; new behaviors for MISSING_COMMAND, INVALID_ENTITY_TYPE_NAME, CONTRACT_TOO_LARGE, CONTRACT_PARSE_ERROR, fixture-target, output-bounding; path-guard TOCTOU posture; safe YAML loader). SEC-1 runtime token-substitution deferred to the migrate-orchestrate spec by scope.
 

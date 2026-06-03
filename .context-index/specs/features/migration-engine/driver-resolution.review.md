@@ -1,14 +1,11 @@
 # Architecture Review: driver-resolution
 
-> **Date:** 2026-06-03 · **Verdict:** PASS (rev 2 re-review)
-> **last-reviewed-revision:** 2
-> **file-sha:** 54ff9f54025e4b351dda8fac440ccdea5689fbbce6bb01d2114c0b42bb956913
+> **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES (rev 3)
+> **last-reviewed-revision:** 3
+> **file-sha:** cb26c3bc6afdcf093565626dc099f730f06341c38a180ce4d6f6d00b4f3ad59f
 
 ## History
-- **rev 1:** BLOCK — SEC-DR-1 (`shell=False` execution requirement not normative).
-- **rev 2:** revised to make `shell=False` / no-string-join a normative end-to-end requirement (propagated to `probe_phase`); tagged-union `next_action` result (`status: ready|terminal|unresolved`, `entity` in every variant); `driver`/`driver_kind` rename documented; `{slug}`/`{entity_type}` charset + ≤128-char validation; bounded error echo.
+- **rev 1:** BLOCK (SEC-DR-1 shell=False) → **rev 2:** PASS (folded normative shell=False, tagged union, token validation).
+- **rev 3 (pipeline macro pulled into v1), re-reviewed:** `next_action` now returns `macro_next` (next un-done step in `[spec-pipeline,plan,route,implement]`) for a `pipeline` phase, read from per-phase macro sub-events. structural PASS_WITH_NOTES, consistency PASS — macro_next seam coherent with migrate-orchestrate; delegation purity preserved.
 
-## rev 2 re-review (3 dimensions)
-structural-architect **PASS**, security-reviewer **PASS**, consistency-analyzer **PASS** — blocker resolved, no regressions, all cross-spec seams consistent.
-
-**Verdict: PASS.** Ready for `/adev:plan`.
+**PASS_WITH_NOTES.** Ready for `/adev:build`.

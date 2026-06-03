@@ -9,8 +9,8 @@ kind: behavioral
 status: review-passed
 risk_level: medium
 milestone: v1
-revision: 2
-charter-revision: 3
+revision: 3
+charter-revision: 5
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -55,8 +55,8 @@ Contract). The contract carries **no** vendor, source-system, cloud, or target-f
 (Principle 3).
 
 **Scope boundaries (from review):** (1) A `pipeline` `driver.kind` is **accepted and validated** by
-this loader, but its macro *expansion* has no resolution semantics in v1 (deferred per charter) —
-expansion belongs to `migrate-orchestrate`. (2) Parsing uses a **safe YAML loader** (no alias/anchor
+this loader; its macro *expansion* belongs to `migrate-orchestrate` (v1) — the loader itself performs
+no expansion. (2) Parsing uses a **safe YAML loader** (no alias/anchor
 expansion, no custom constructors) behind a file-size guard. (3) **Runtime token substitution** of
 `{entity}`/`{slug}`/`{entity_type}` into `command` argv — and the safety of the substituted values —
 is the **orchestrator's** concern (a later spec, SEC-1). This loader's only `command` obligation is
