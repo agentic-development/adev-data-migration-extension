@@ -18,6 +18,7 @@ from .errors import (
     UNKNOWN_BACKEND,
     BackendError,
 )
+from .conformance import run_conformance
 from .factory import BackendConfig, resolve_backend
 from .fake import FakeBackend
 from .roles import (
@@ -60,4 +61,6 @@ __all__ = [
     # factory
     "resolve_backend",
     "BackendConfig",
+    # conformance
+    "run_conformance",
 ]
