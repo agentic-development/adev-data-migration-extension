@@ -6,11 +6,11 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-passed
+status: review-pending
 risk_level: high
 milestone: v1
-revision: 2
-charter-revision: 2
+revision: 3
+charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -51,7 +51,8 @@ state. It dispatches independent units in parallel by the dependency graph.
 |------|-------------|---------------------|
 | Frontier read | `phase_ready` (+ `phase_blocked`) fresh each turn | small |
 | Probe-before-dispatch | run the phase probe; stamp + skip if already satisfied | medium |
-| Driver-kind dispatch | `cli` direct; `skill`/`specialist` via fresh subagent (Skill/role); `pipeline` deferred v2 | large |
+| Driver-kind dispatch | `cli` direct; `skill`/`specialist` via fresh subagent (Skill/role); `pipeline` macro-expand | large |
+| Pipeline macro expansion | drive `/spec-pipeline → /adev:plan → /adev:route → /adev:implement`, one sub-step/turn, resumable via macro sub-events | large |
 | Record-by-re-read | confirm advance via `get_phase`/`probe_phase`; `STAMP_MISSING` handling | medium |
 | Backend projection | `StatusSink` project phase-status + edges each turn | small |
 | Parallel dispatch | up to `--max-parallel`, gated by the dependency graph | medium |
@@ -62,7 +63,8 @@ state. It dispatches independent units in parallel by the dependency graph.
 
 - [ ] Each turn reads `phase_ready` fresh (never from memory) and dispatches at most one frontier per turn, then re-invokes `--resume`.
 - [ ] For each `(entity, phase)`, `next_action` resolves the driver; **probe-before-dispatch** stamps + skips a phase whose probe already holds (no needless dispatch).
-- [ ] Dispatch is **by `driver_kind`**: `cli` run directly; `skill`/`specialist` via a fresh subagent that invokes the skill / adopts the role; `pipeline` is deferred to v2 (recorded, not improvised).
+- [ ] Dispatch is **by `driver_kind`**: `cli` run directly; `skill`/`specialist` via a fresh subagent that invokes the skill / adopts the role; `pipeline` is **macro-expanded** into the adev sub-pipeline (below).
+- [ ] A `pipeline` phase is driven by advancing the fixed adev chain `/spec-pipeline --reuse-discovery → /adev:plan → /adev:route → /adev:implement` **one sub-step per turn** (the step named by `next_action`'s `macro_next`), each as a fresh subagent invoking that adev skill; a `<phase>/<step>` macro sub-event is recorded per completed sub-step so the macro is **resumable** (`route` skipped when absent); the macro **phase** is stamped only when `macro_next` is `null` AND the phase probe holds; a failed sub-step marks the phase blocked at that step (re-entered at `macro_next`).
 - [ ] `next_action` `UNRESOLVED` → **hard-stop** `DRIVER_NOT_FOUND` for that entity; never a fabricated fallback driver.
 - [ ] The result is recorded by **re-reading** `get_phase`/`probe_phase` — never the subagent's `done` claim; a `STAMP_MISSING` (subagent claims done but state didn't advance) is re-dispatched once then marked blocked.
 - [ ] Dispatch prompts reference credentials by **env-var name** only; every path passed to a subagent is validated within the project root (reject `..`/escapes) before dispatch.
@@ -86,6 +88,9 @@ state. It dispatches independent units in parallel by the dependency graph.
 - **When** a ready phase's probe already holds, **then** the orchestrator stamps it and skips the dispatch (probe-before-dispatch).
 - **When** a `(entity, phase)` resolves to a `cli` driver, **then** the orchestrator runs the CLI directly (deterministic gate — not a delegation violation).
 - **When** it resolves to a `skill`/`specialist` driver, **then** the orchestrator dispatches a fresh subagent whose prompt invokes that skill / adopts that role to do the one phase and stamp it.
+- **When** it resolves to a `pipeline` driver, **then** the orchestrator **macro-expands** the phase: it advances the fixed adev sub-pipeline `/spec-pipeline --reuse-discovery → /adev:plan → /adev:route → /adev:implement` **one sub-step per turn**, dispatching the step named by the result's `macro_next` as a fresh subagent that invokes that adev skill (this is where per-entity spec authoring happens: `/spec-pipeline` authors the entity's spec reusing the discover/lineage artifacts; `/adev:implement` builds the target artifact under TDD).
+- **When** a macro sub-step's subagent completes, **then** the orchestrator records a `<phase>/<step>` macro sub-event (by re-reading that adev step's own lifecycle completion, never the subagent's claim), so a re-run resumes at `macro_next` and never re-runs a completed adev step (the adev skills are themselves idempotent/resumable).
+- **When** `macro_next` is `null` (every sub-step recorded) AND the phase's probe holds, **then** the orchestrator stamps the macro **phase** reached; if a macro sub-step's adev skill fails, the phase is marked blocked at that sub-step (resumable at `macro_next`).
 - **When** `next_action` returns `unresolved`, **then** the orchestrator hard-stops that entity with `DRIVER_NOT_FOUND` and never substitutes a fallback.
 - **When** a subagent reports `done`, **then** the orchestrator re-reads `get_phase`/`probe_phase` to confirm; if the phase did not advance it re-dispatches once, then marks the entity blocked (`STAMP_MISSING`).
 - **When** a turn completes, **then** it projects phase-status + edges to the backend and, if any entity advanced and the frontier is non-empty, re-invokes `/migrate-orchestrate --resume`.
@@ -107,4 +112,4 @@ state. It dispatches independent units in parallel by the dependency graph.
 | Subagent claims done but state didn't advance | Re-dispatch once, then block | `STAMP_MISSING` |
 | All remaining entities blocked | Stop with blocked report | (no resume loop) |
 | Dispatch path escapes project root | Reject before dispatch | `PATH_ESCAPE` (exit 2) |
-| `pipeline` driver kind encountered (v1) | Record as deferred; do not improvise | (deferred-v2) |
+| `pipeline` macro sub-step (adev skill) fails | Mark the macro phase blocked at that sub-step; resumable at `macro_next` | (blocked) |

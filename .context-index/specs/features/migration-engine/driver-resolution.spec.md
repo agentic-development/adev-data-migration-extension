@@ -6,11 +6,11 @@
 ---
 charter: migration-engine
 kind: behavioral
-status: review-passed
+status: review-pending
 risk_level: medium
 milestone: v1
-revision: 2
-charter-revision: 3
+revision: 3
+charter-revision: 5
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -39,6 +39,13 @@ Every result carries `entity` and a `status` discriminator:
   object is projected to these two output fields — an intentional rename, documented here).
 - Consumers branch on `status` (never on `next_phase == null`): `ready` → dispatch; `terminal` →
   done; `unresolved` → hard-stop / surface as `no-driver`.
+- **A `driver_kind: "pipeline"` ready result also carries `macro_next`** — the next un-done step in
+  the **fixed adev macro chain** `["spec-pipeline", "plan", "route", "implement"]`, computed by
+  reading the entity's per-phase **macro sub-events** (`<next_phase>/spec-pipeline` … `<next_phase>/implement`
+  in the lifecycle log). `macro_next` is `null` when every sub-step is done — the orchestrator then
+  stamps the macro phase once its probe holds. This is the resume point that lets `migrate-orchestrate`
+  re-enter a partially-run macro at the correct adev step (`route` is skipped when the contract/plan
+  has no routing step, advancing `macro_next` past it).
 
 ### Token substitution + execution safety (normative — SEC-DR-1)
 
@@ -79,6 +86,7 @@ Not applicable — CLI/library capability, no UI.
 
 - [ ] `next_action` emits a tagged-union result with `entity` present in EVERY variant and a `status ∈ {ready, terminal, unresolved}` discriminator.
 - [ ] `status: ready` carries `{current_phase, next_phase, driver, driver_kind, command}`; `driver`=driver name, `driver_kind`=driver kind (documented rename of the loader's `{name, kind}`).
+- [ ] A `driver_kind: pipeline` ready result additionally carries `macro_next` = the next un-done step in `["spec-pipeline","plan","route","implement"]` (read from per-phase macro sub-events), or `null` when all sub-steps are done.
 - [ ] An entity at `P_UNKNOWN` resolves `next_phase` to the first phase of its type's enum.
 - [ ] An entity at the terminal phase returns `status: terminal`, `next_phase: null`, exit 0.
 - [ ] An unbound `(entity_type, next_phase)` returns `status: unresolved` and exit 3 — no fabricated driver.
@@ -102,6 +110,7 @@ Not applicable — CLI/library capability, no UI.
 - **When** the `{slug}` part does not match `^[a-z0-9_\-]+$` or exceeds 128 chars, **then** it fails with `INVALID_ENTITY_ID:<id>` (id echoed bounded to 128 chars) and exit 2 before any substitution.
 - **When** the entity's `entity_type` is absent from the contract, **then** it fails with `UNKNOWN_ENTITY_TYPE:<entity_type>` (the canonical code shared with `stamp`) and exit 2.
 - **When** building the `ready` result, **then** every `{slug}`/`{entity_type}`/`{entity}` token in `command` is replaced positionally and no `{...}` placeholder remains; the result is documented as requiring `shell=False` execution.
+- **When** the resolved driver's `kind` is `pipeline`, **then** the `ready` result additionally carries `macro_next` = the first step of `["spec-pipeline","plan","route","implement"]` for which no `<next_phase>/<step>` macro sub-event exists, or `null` when all are present. `next_action` reads these sub-events fresh each call (so resume is correct after an interrupted macro); it does not itself dispatch the sub-step.
 - **When** called twice with no intervening `stamp`, **then** both calls return byte-identical results (idempotent read).
 
 ## Postconditions
