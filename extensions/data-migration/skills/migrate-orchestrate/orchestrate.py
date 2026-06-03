@@ -28,8 +28,23 @@ Stdlib-only.
 
 from __future__ import annotations
 
+import os
+import re
 from dataclasses import dataclass
-from typing import Any, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+# The engine's shared path-safety guard is reused verbatim for dispatch-path
+# validation (single canonical source; the helper does not re-implement it). The
+# import is resolved via the test conftest / the skill's runtime sys.path, which
+# prepends the engine dir. It is optional at import time so the pure decision
+# functions remain importable even where the engine dir is not on the path; the
+# path-validation surface raises a clear error if it is genuinely unavailable.
+try:  # pragma: no cover - import wiring
+    from path_safety import PathEscape as _EnginePathEscape
+    from path_safety import safe_resolve as _engine_safe_resolve
+except Exception:  # pragma: no cover - import wiring
+    _engine_safe_resolve = None
+    _EnginePathEscape = None
 
 # Named hard-stop / outcome sentinels (constitution Principle 6: fail visibly
 # with one named code; the string value equals the identifier so the rendered
@@ -58,6 +73,15 @@ __all__ = [
     "reconcile_after_dispatch",
     "NextActionClass",
     "classify_next_action",
+    "PROMPT_STR_LIMIT",
+    "DispatchError",
+    "PathEscapeError",
+    "DispatchDescriptor",
+    "plan_dispatch",
+    "sanitize_for_prompt",
+    "sanitize_dispatch_fields",
+    "validate_dispatch_path",
+    "is_credential_reference_safe",
 ]
 
 
@@ -298,3 +322,197 @@ def classify_next_action(result: Mapping[str, Any]) -> NextActionClass:
         error=DRIVER_NOT_FOUND,
         exit_code=EXIT_UNRESOLVED,
     )
+
+
+# --------------------------------------------------------------------------
+# Task 3: driver-kind dispatch routing + prompt sanitization + path safety
+# --------------------------------------------------------------------------
+
+# Bound interpolated entity-derived strings so a malicious/corrupt source entity
+# name can never inject an unbounded payload into a dispatch prompt (Principle 4
+# / SEC: prompt-injection guard).
+PROMPT_STR_LIMIT = 512
+
+# The recognized driver kinds. ``cli`` runs directly (a deterministic gate, not a
+# delegation violation); ``skill`` / ``specialist`` dispatch a fresh subagent;
+# ``pipeline`` macro-expands. An unrecognized kind is a hard error — never a
+# silent generic fallback (Principle 1).
+_DRIVER_KINDS = {"cli", "skill", "specialist", "pipeline"}
+
+
+class DispatchError(Exception):
+    """An unroutable driver kind (delegation-only: never a fabricated fallback)."""
+
+
+class PathEscapeError(Exception):
+    """A dispatch path that escapes the project root (carries ``PATH_ESCAPE``)."""
+
+    code = PATH_ESCAPE
+
+
+@dataclass(frozen=True)
+class DispatchDescriptor:
+    """A *descriptor* of how a unit would be dispatched — the helper decides, the
+    prose acts.
+
+    The helper never invokes a subagent or runs a CLI itself (delegation purity):
+    it returns this descriptor and the SKILL.md prose performs the actual
+    dispatch. ``mode`` is the ``driver_kind``; ``run_directly`` is set for ``cli``;
+    ``subagent`` is set for ``skill`` / ``specialist`` (with ``invoke`` naming the
+    skill or role); ``macro`` is set for ``pipeline`` (with ``macro_next`` the
+    resume step).
+    """
+
+    mode: str
+    entity: str
+    next_phase: str
+    driver: str
+    run_directly: bool = False
+    subagent: bool = False
+    macro: bool = False
+    invoke: Optional[str] = None
+    command: Optional[Sequence[str]] = None
+    macro_next: Optional[str] = None
+
+
+def plan_dispatch(unit: Mapping[str, Any]) -> DispatchDescriptor:
+    """Route a ready ``next_action`` result to a dispatch descriptor by kind.
+
+    ``unit`` is the ready record (the ``classify_next_action`` output rendered as a
+    mapping, or the raw engine result — both expose ``driver_kind`` / ``driver`` /
+    ``command`` / ``macro_next``). Routing:
+
+    * ``cli`` → ``run_directly`` descriptor carrying the argv (executed
+      ``shell=False`` by the prose).
+    * ``skill`` / ``specialist`` → ``subagent`` descriptor whose ``invoke`` names
+      the skill to invoke or the role to adopt.
+    * ``pipeline`` → ``macro`` descriptor carrying ``macro_next`` (the resume step).
+
+    An unrecognized ``driver_kind`` raises :class:`DispatchError` — the
+    orchestrator hard-stops rather than improvising a generic dispatch
+    (Principle 1).
+    """
+    kind = unit.get("driver_kind")
+    if kind not in _DRIVER_KINDS:
+        raise DispatchError(f"unroutable driver_kind: {kind!r}")
+
+    entity = unit.get("entity", "")
+    next_phase = unit.get("next_phase", "")
+    driver = unit.get("driver", "")
+
+    if kind == "cli":
+        return DispatchDescriptor(
+            mode="cli",
+            entity=entity,
+            next_phase=next_phase,
+            driver=driver,
+            run_directly=True,
+            command=unit.get("command"),
+        )
+    if kind in ("skill", "specialist"):
+        return DispatchDescriptor(
+            mode=kind,
+            entity=entity,
+            next_phase=next_phase,
+            driver=driver,
+            subagent=True,
+            invoke=driver,
+        )
+    # pipeline
+    return DispatchDescriptor(
+        mode="pipeline",
+        entity=entity,
+        next_phase=next_phase,
+        driver=driver,
+        macro=True,
+        macro_next=unit.get("macro_next"),
+    )
+
+
+# Characters that must never reach a dispatch prompt verbatim: control chars,
+# backticks, and the brace pairs used by prompt templating ({{ }}). Newlines are
+# control chars (handled by the ord < 0x20 filter).
+_BACKTICK = "`"
+_BRACE_RE = re.compile(r"[{}]")
+
+
+def sanitize_for_prompt(value: object) -> str:
+    """Return a bounded, printable, injection-neutral rendering of an entity string.
+
+    Entity ids, phase names and driver paths are *source-derived* — a corrupt or
+    malicious source could carry newlines, backticks or ``{{ }}`` templating to
+    inject instructions into a dispatch prompt. This neutralizes them:
+
+    * control characters (anything below 0x20 — including newlines/CR/ESC — and
+      DEL) are stripped;
+    * backticks and braces (``{`` / ``}``) are stripped so no code-span or
+      template marker survives;
+    * the result is bounded to :data:`PROMPT_STR_LIMIT`.
+
+    No raw source-derived value is ever interpolated verbatim — the prose calls
+    this before embedding any entity-derived value in a subagent prompt.
+    """
+    text = str(value)
+    cleaned = "".join(
+        ch for ch in text if ord(ch) >= 32 and ord(ch) != 127 and ch != _BACKTICK
+    )
+    cleaned = _BRACE_RE.sub("", cleaned)
+    return cleaned.strip()[:PROMPT_STR_LIMIT]
+
+
+def sanitize_dispatch_fields(
+    entity: str, phase: str, driver_path: str
+) -> Dict[str, str]:
+    """Sanitize the three entity-derived dispatch fields together.
+
+    Convenience over :func:`sanitize_for_prompt` for the common dispatch case:
+    returns ``{"entity", "phase", "driver_path"}`` all neutralized, so the prose
+    interpolates only sanitized values into a subagent prompt.
+    """
+    return {
+        "entity": sanitize_for_prompt(entity),
+        "phase": sanitize_for_prompt(phase),
+        "driver_path": sanitize_for_prompt(driver_path),
+    }
+
+
+def validate_dispatch_path(project_root: os.PathLike | str, path: str):
+    """Validate a dispatch path is a project-root descendant, or raise.
+
+    Delegates to the engine's :func:`path_safety.safe_resolve` (single canonical
+    source) — a path with a ``..`` component, an absolute escape, or a final
+    symlink whose target escapes the root is rejected. The engine's
+    ``PathEscape`` is re-raised as :class:`PathEscapeError` (carrying the
+    ``PATH_ESCAPE`` code) so callers depend on this module's surface, not the
+    engine's internals. Returns the resolved real path on success.
+    """
+    if _engine_safe_resolve is None:  # pragma: no cover - import wiring
+        raise PathEscapeError(
+            "path_safety unavailable: engine dir not on sys.path"
+        )
+    try:
+        return _engine_safe_resolve(project_root, path)
+    except _EnginePathEscape as exc:
+        raise PathEscapeError(str(exc)) from exc
+
+
+# A credential reference is an env-var NAME (optionally ``$``-prefixed): short,
+# uppercase/underscore. A long opaque token-shaped string is a credential LITERAL
+# and must never be embedded (Principle 4).
+_ENV_VAR_NAME_RE = re.compile(r"^\$?[A-Z][A-Z0-9_]*$")
+_MAX_ENV_VAR_NAME_LEN = 64
+
+
+def is_credential_reference_safe(value: str) -> bool:
+    """Return True when ``value`` is an env-var NAME reference, not a literal token.
+
+    Dispatch prompts and evidence reference credentials by environment-variable
+    **name** only (Principle 4). This guard accepts a bounded uppercase env-var
+    name (optionally ``$``-prefixed) and rejects anything token-shaped (long,
+    mixed-case, or carrying non-name characters) — so a literal secret is flagged
+    before it can be embedded.
+    """
+    text = str(value)
+    if len(text) > _MAX_ENV_VAR_NAME_LEN:
+        return False
+    return bool(_ENV_VAR_NAME_RE.match(text))
