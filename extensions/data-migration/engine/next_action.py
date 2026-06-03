@@ -36,8 +36,11 @@ Usage::
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import re
+import sys
 
 from lifecycle_errors import (
     INVALID_ENTITY_ID,
@@ -45,10 +48,18 @@ from lifecycle_errors import (
     LifecycleError,
     bound_echo,
 )
-from lifecycle_log import iter_events
-from phase_contract import skill_by_phase
+from lifecycle_log import iter_events, last_transition
+from path_safety import PathEscape
+from phase_contract import load_contract, skill_by_phase
+from phase_contract_errors import ContractError
 
+DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 P_UNKNOWN = "P_UNKNOWN"
+
+# Exit codes (engine-wide convention). Named errors carry their own LifecycleError /
+# ContractError / PathEscape exit_code (2); unresolved is a distinct hard-stop.
+EXIT_OK = 0
+EXIT_UNRESOLVED = 3
 
 # The fixed adev macro chain a `pipeline`-kind driver expands into. `macro_next` is the
 # first step in this list with no recorded per-phase macro sub-event — the resume point
@@ -179,3 +190,100 @@ def compute_macro_next(
         if step not in recorded:
             return step
     return None
+
+
+# ---------------------------------------------------------------------------
+# CLI: tagged-union emission with the 0/2/3 exit-code map.
+# ---------------------------------------------------------------------------
+
+
+def run(args: argparse.Namespace) -> int:
+    """Execute one ``next_action`` invocation. Returns the process exit code.
+
+    Read-only: never writes the lifecycle log. Emits exactly one tagged-union JSON
+    object on stdout for a determinable result (``ready`` / ``terminal`` / ``unresolved``)
+    and nothing on stdout for a named fail-fast (which raises and is mapped by
+    :func:`main`).
+    """
+    entity = args.entity
+    if ":" not in entity:
+        raise LifecycleError(
+            UNKNOWN_ENTITY_TYPE, bound_echo(entity) + " (expected <entity_type>:<slug>)"
+        )
+    entity_type, slug = entity.split(":", 1)
+    validate_entity_parts(entity_type, slug)  # raises INVALID_ENTITY_ID / UNKNOWN_ENTITY_TYPE
+
+    contract = load_contract(args.project_root, args.contract)  # screens path (PathEscape)
+
+    log_path = os.path.join(args.log_dir, f"{slug}.jsonl")
+    last = last_transition(args.project_root, log_path, entity)
+    current_phase = last["to"] if last is not None else P_UNKNOWN
+
+    np = next_phase(contract, entity_type, current_phase)
+    if np is None:
+        print(json.dumps({
+            "status": "terminal",
+            "entity": entity,
+            "current_phase": current_phase,
+            "next_phase": None,
+        }))
+        return EXIT_OK
+
+    driver = resolve_driver(contract, entity_type, np)
+    if driver is None:
+        # Delegation-only (Principle 1): never invent a fallback. Hard-stop, exit 3.
+        print(json.dumps({
+            "status": "unresolved",
+            "entity": entity,
+            "current_phase": current_phase,
+            "next_phase": np,
+        }))
+        print(
+            f"unresolved driver for ({bound_echo(entity_type)}, {bound_echo(np)})",
+            file=sys.stderr,
+        )
+        return EXIT_UNRESOLVED
+
+    result = {
+        "status": "ready",
+        "entity": entity,
+        "current_phase": current_phase,
+        "next_phase": np,
+        "driver": driver["name"],          # documented rename of loader {name}
+        "driver_kind": driver["kind"],      # documented rename of loader {kind}
+        "command": substitute_command(
+            driver["command"], entity=entity, slug=slug, entity_type=entity_type
+        ),
+    }
+    if driver["kind"] == "pipeline":
+        result["macro_next"] = compute_macro_next(
+            args.project_root, args.log_dir, entity, np
+        )
+    print(json.dumps(result))
+    return EXIT_OK
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="next_action",
+        description="Resolve an entity's next phase + bound driver (read-only).",
+    )
+    parser.add_argument("--project-root", default=".")
+    parser.add_argument("--log-dir", dest="log_dir", default=DEFAULT_LOG_DIR)
+    parser.add_argument("--contract", default=None)
+    parser.add_argument("--entity", required=True, help="<entity_type>:<slug>")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse ``argv`` and run ``next_action``. Returns the process exit code."""
+    args = _build_parser().parse_args(argv)
+    try:
+        return run(args)
+    except (LifecycleError, PathEscape, ContractError) as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

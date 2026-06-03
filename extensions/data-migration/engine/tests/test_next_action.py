@@ -6,6 +6,8 @@ pipeline drivers, and the CLI tagged-union emission with the 0/2/3 exit-code map
 All reads are fresh from disk (no persisted state); the resolver is read-only.
 """
 
+import json
+
 import next_action
 from lifecycle_log import append_transition
 from phase_contract import load_contract
@@ -230,3 +232,134 @@ def test_macro_next_is_phase_scoped(tmp_path):
     d = _macro_log_dir(tmp_path)
     _stamp_macro(tmp_path, d, "BUILD", "specify")
     assert next_action.compute_macro_next(tmp_path, d, _ENTITY, "GENERATE") == "specify"
+
+
+# ---------------------------------------------------------------------------
+# Task 5 — next_action CLI + tagged-union emission (0/2/3)
+# ---------------------------------------------------------------------------
+
+# A contract that adds a `pipeline`-kind successor so macro_next is exercised, and a
+# terminal phase with no successor binding.
+_CLI_CONTRACT_YAML = """\
+schema: migration-phases@1
+
+entity_types:
+  transformation_pipeline:
+    phases:
+      - name: MODEL
+        driver:
+          name: model_shape
+          kind: skill
+          command: ["migrate", "model", "{entity}", "{slug}"]
+      - name: GENERATE
+        driver:
+          name: build_pipeline
+          kind: pipeline
+          command: ["migrate", "pipeline", "{entity}"]
+      - name: TEST
+        driver:
+          name: test_target
+          kind: cli
+          command: ["migrate", "test", "{entity}"]
+"""
+
+
+def _write_cli_contract(tmp_path):
+    p = tmp_path / "migration-phases.yaml"
+    p.write_text(_CLI_CONTRACT_YAML, encoding="utf-8")
+    return p
+
+
+def _cli_run(tmp_path, contract_path, log_dir, *extra):
+    argv = [
+        "--project-root", str(tmp_path),
+        "--log-dir", str(log_dir),
+        "--contract", str(contract_path),
+        *extra,
+    ]
+    return next_action.main(argv)
+
+
+def test_cli_ready_emits_tagged_union(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = _macro_log_dir(tmp_path)
+    log = d / f"{_SLUG}.jsonl"
+    append_transition(tmp_path, log, entity=_ENTITY, from_="P_UNKNOWN", to="MODEL")
+    code = _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "ready"
+    assert out["entity"] == _ENTITY
+    assert out["current_phase"] == "MODEL"
+    assert out["next_phase"] == "GENERATE"
+    # Documented rename of the loader's {name, kind}.
+    assert out["driver"] == "build_pipeline"
+    assert out["driver_kind"] == "pipeline"
+    # command is a substituted argv list (never string-joined), no placeholders remain.
+    assert out["command"] == ["migrate", "pipeline", _ENTITY]
+    assert isinstance(out["command"], list)
+    # pipeline-kind ready result carries macro_next (first un-done step).
+    assert out["macro_next"] == "specify"
+
+
+def test_cli_p_unknown_resolves_to_first_phase(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = _macro_log_dir(tmp_path)
+    # No events => P_UNKNOWN => next_phase is the first enum phase MODEL.
+    code = _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "ready"
+    assert out["current_phase"] == "P_UNKNOWN"
+    assert out["next_phase"] == "MODEL"
+    assert out["driver"] == "model_shape"
+    assert out["driver_kind"] == "skill"
+    # Non-pipeline kind carries NO macro_next key.
+    assert "macro_next" not in out
+
+
+def test_cli_terminal_exit_zero(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = _macro_log_dir(tmp_path)
+    log = d / f"{_SLUG}.jsonl"
+    append_transition(tmp_path, log, entity=_ENTITY, from_="P_UNKNOWN", to="TEST")
+    code = _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "terminal"
+    assert out["entity"] == _ENTITY
+    assert out["current_phase"] == "TEST"
+    assert out["next_phase"] is None
+
+
+def test_cli_unresolved_exit_three(tmp_path, capsys, monkeypatch):
+    # Every contract phase declares a driver, so a genuinely unbound successor cannot be
+    # authored. Exercise the CLI's unresolved branch by forcing resolve_driver to report
+    # no binding for the (real, valid) successor phase GENERATE.
+    contract = _write_cli_contract(tmp_path)
+    d = _macro_log_dir(tmp_path)
+    log = d / f"{_SLUG}.jsonl"
+    append_transition(tmp_path, log, entity=_ENTITY, from_="P_UNKNOWN", to="MODEL")
+    monkeypatch.setattr(next_action, "resolve_driver", lambda c, et, ph: None)
+
+    code = _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+
+    assert code == 3
+    assert code not in (0, 2)  # exit 3 is distinct from success / named-error
+    captured = capsys.readouterr()
+    out = json.loads(captured.out)
+    assert out["status"] == "unresolved"
+    assert out["entity"] == _ENTITY
+    assert out["next_phase"] == "GENERATE"
+    # The unresolved tuple is named on stderr (fail visibly — Principle 6).
+    assert "transformation_pipeline" in captured.err and "GENERATE" in captured.err
+
+
+def test_cli_invalid_slug_exit_two_no_result(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = _macro_log_dir(tmp_path)
+    code = _cli_run(tmp_path, contract, d, "--entity", "transformation_pipeline:bad/slug")
+    assert code == 2
+    captured = capsys.readouterr()
+    assert captured.out.strip() == ""  # NO result JSON emitted
+    assert captured.err.startswith("INVALID_ENTITY_ID:")
