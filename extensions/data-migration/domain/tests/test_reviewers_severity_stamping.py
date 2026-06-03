@@ -67,3 +67,49 @@ def test_cross_spec_seam_reviewer_present():
     assert "ERROR_CODE_COLLISION" in blob, (
         "no reviewer references ERROR_CODE_COLLISION (cross-spec-seam reviewer missing)"
     )
+
+
+# ── Task 7: no-degradation merge emulation ─────────────────────────────────
+
+
+def _emulate_merge_warnings(overlay: dict) -> list:
+    """Re-implement lib/domains/merge-reviewers.mjs's warning conditions for the domain overlay.
+
+    Mirrors the JS contract: an unknown merge_strategy warns; a reviewer entry missing `id` is
+    skipped with a DOMAIN_CONFIG_MERGE_WARN (the degradation this profile must never ship).
+    Returns the list of warning messages a consumer would see merging this overlay with no
+    governance overlay.
+    """
+    warnings = []
+    strategy = overlay.get("merge_strategy", "append")
+    if strategy not in {"append", "replace"}:
+        warnings.append(f"Unknown merge_strategy '{strategy}'")
+    if strategy == "replace":
+        warnings.append("Domain replaced base reviewers.")
+    for entry in overlay.get("reviewers", []):
+        if not isinstance(entry, dict) or not entry.get("id"):
+            warnings.append("Reviewer entry missing required id field — skipped.")
+    return warnings
+
+
+def test_merge_emits_no_degradation_warnings():
+    """Merging this overlay (no governance) produces zero warnings — config is not degraded."""
+    overlay = _load_reviewers()
+    warnings = _emulate_merge_warnings(overlay)
+    assert warnings == [], f"profile reviewers.yaml would degrade the merge: {warnings}"
+
+
+def test_merge_strategy_is_recognized():
+    overlay = _load_reviewers()
+    assert overlay.get("merge_strategy", "append") in {"append", "replace"}, (
+        "reviewers.yaml merge_strategy must be append or replace (else a merge warning is emitted)"
+    )
+
+
+def test_reviewers_carry_explicit_severity_cap():
+    """Every reviewer pins severity_cap explicitly so stamping does not rely on defaults."""
+    overlay = _load_reviewers()
+    for entry in overlay["reviewers"]:
+        assert entry.get("severity_cap") in VALID_SEVERITY_CAPS, (
+            f"reviewer {entry.get('id')!r} should pin an explicit, valid severity_cap"
+        )

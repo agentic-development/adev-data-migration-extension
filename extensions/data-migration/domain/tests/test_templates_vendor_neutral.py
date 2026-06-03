@@ -81,3 +81,26 @@ def test_spec_template_carries_fixture_target_slot():
 
 def test_spec_template_is_vendor_neutral():
     _assert_no_vendor_tokens(_read("spec-template.md"), "spec-template.md")
+
+
+# ── Task 7: all-markdown vendor-token sweep ────────────────────────────────
+
+
+def test_all_profile_markdown_is_vendor_neutral():
+    """Scan every top-level markdown file in the profile for forbidden vendor tokens.
+
+    Broader than the per-template checks above: catches a stray vendor name landing in any
+    markdown the profile might ship, not only the two named templates.
+    """
+    md_files = sorted(p for p in PROFILE_DIR.glob("*.md") if p.is_file())
+    assert md_files, "no markdown templates found in the profile dir"
+    for path in md_files:
+        _assert_no_vendor_tokens(path.read_text(encoding="utf-8"), path.name)
+
+
+def test_both_templates_present_and_migration_shaped():
+    """Both templates exist and together carry the migration vocabulary (entity, phase, lineage)."""
+    charter = _read("charter-template.md")
+    spec = _read("spec-template.md")
+    assert "Entity" in charter and "Data Lineage" in charter
+    assert "Phase" in spec and "Fixture-Target" in spec
