@@ -53,3 +53,31 @@ def test_charter_template_is_migration_shaped():
 
 def test_charter_template_is_vendor_neutral():
     _assert_no_vendor_tokens(_read("charter-template.md"), "charter-template.md")
+
+
+# ── Task 2: spec-template.md ───────────────────────────────────────────────
+
+
+def test_spec_template_exists_and_nonempty():
+    path = PROFILE_DIR / "spec-template.md"
+    assert path.is_file(), "spec-template.md missing from the profile"
+    assert path.read_text(encoding="utf-8").strip(), "spec-template.md is empty"
+
+
+def test_spec_template_is_per_entity_per_phase_shaped():
+    text = _read("spec-template.md")
+    for header in ["Behavioral Contract", "Entity", "Phase", "Error Cases"]:
+        assert header in text, f"spec-template.md missing migration section: {header!r}"
+
+
+def test_spec_template_carries_fixture_target_slot():
+    text = _read("spec-template.md")
+    # The slot the charter contract requires: every spec verifies against the eval fixture.
+    assert "Fixture-Target" in text, "spec-template.md missing the Fixture-Target slot heading"
+    assert "fixtures/" in text, (
+        "spec-template.md Fixture-Target slot must reference the eval fixture under fixtures/"
+    )
+
+
+def test_spec_template_is_vendor_neutral():
+    _assert_no_vendor_tokens(_read("spec-template.md"), "spec-template.md")
