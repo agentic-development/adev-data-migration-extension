@@ -187,20 +187,150 @@ def load_contract(
 
 
 # ---------------------------------------------------------------------------
-# Validation, projection, and summary — implemented in Task 3.
+# Validation, projection, and summary.
 # ---------------------------------------------------------------------------
 
 
-def validate_contract(normalized: dict) -> None:  # pragma: no cover - Task 3
-    """Validate every structural rule. No-op until Task 3 lands the rule set."""
-    return None
+def _is_nonempty_str_list(value: Any) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) > 0
+        and all(isinstance(item, str) for item in value)
+    )
 
 
-def skill_by_phase(normalized: dict) -> dict:  # pragma: no cover - Task 3
-    """Project ``{(entity_type, phase): driver}``. Implemented in Task 3."""
-    raise NotImplementedError("skill_by_phase lands in Task 3")
+def validate_contract(normalized: dict) -> None:
+    """Enforce every ``migration-phases@1`` structural rule, failing fast.
+
+    Raises :class:`ContractError` (exit code 2) with the spec's exact named code on
+    the first violation, in a deterministic order. Echoed locations are bounded and
+    printable-only via :func:`bound_echo`; a ``command`` array's contents are never
+    echoed — only the entity type and phase name identify a location. Writes nothing.
+    """
+    schema = normalized.get("schema")
+    if schema != SCHEMA_VERSION:
+        raise ContractError(
+            "UNSUPPORTED_SCHEMA_VERSION", bound_echo(schema if schema else "absent")
+        )
+
+    entity_types = normalized.get("entity_types")
+    if not isinstance(entity_types, dict) or not entity_types:
+        raise ContractError("NO_ENTITY_TYPES")
+
+    all_phase_names: set[str] = set()
+
+    for et_name, et_body in entity_types.items():
+        if not isinstance(et_name, str) or not ENTITY_TYPE_NAME_RE.match(et_name):
+            raise ContractError("INVALID_ENTITY_TYPE_NAME", bound_echo(et_name))
+
+        phases = (et_body or {}).get("phases")
+        if not isinstance(phases, list) or not phases:
+            raise ContractError("EMPTY_PHASE_LIST", bound_echo(et_name))
+
+        seen: set[str] = set()
+        for phase in phases:
+            if not isinstance(phase, dict):
+                raise ContractError("INVALID_PHASE_NAME", bound_echo(et_name))
+            name = phase.get("name")
+
+            if not isinstance(name, str) or not PHASE_NAME_RE.match(name):
+                raise ContractError(
+                    "INVALID_PHASE_NAME", f"{bound_echo(et_name)}:{bound_echo(name)}"
+                )
+            if name in seen:
+                raise ContractError(
+                    "DUPLICATE_PHASE_NAME", f"{bound_echo(et_name)}:{bound_echo(name)}"
+                )
+            seen.add(name)
+            all_phase_names.add(name)
+
+            # Probe (optional).
+            probe = phase.get("probe")
+            if probe is not None:
+                _validate_probe(et_name, name, probe)
+
+            # Driver (required).
+            driver = phase.get("driver")
+            if not isinstance(driver, dict):
+                raise ContractError(
+                    "MISSING_DRIVER", f"{bound_echo(et_name)}:{bound_echo(name)}"
+                )
+            kind = driver.get("kind")
+            if kind not in DRIVER_KINDS:
+                raise ContractError(
+                    "INVALID_DRIVER_KIND",
+                    f"{bound_echo(et_name)}:{bound_echo(name)}:{bound_echo(kind)}",
+                )
+            if not _is_nonempty_str_list(driver.get("command")):
+                raise ContractError(
+                    "MISSING_COMMAND",
+                    f"{bound_echo(et_name)}:{bound_echo(name)}:driver",
+                )
+
+    deps = normalized.get("dependencies") or {}
+    gate = deps.get("default_required_upstream_phase") if isinstance(deps, dict) else None
+    if gate is not None and gate not in all_phase_names:
+        raise ContractError("UNKNOWN_GATE_PHASE", bound_echo(gate))
 
 
-def summary(normalized: dict) -> dict:  # pragma: no cover - Task 3
-    """Project the ``validate`` JSON summary. Implemented in Task 3."""
-    raise NotImplementedError("summary lands in Task 3")
+def _validate_probe(et_name: str, phase_name: str, probe: Any) -> None:
+    loc = f"{bound_echo(et_name)}:{bound_echo(phase_name)}"
+    if not isinstance(probe, dict):
+        raise ContractError("INVALID_PROBE", loc)
+    kind = probe.get("kind")
+    if kind not in PROBE_KINDS:
+        raise ContractError("INVALID_PROBE", loc)
+    reached_when = probe.get("reached_when")
+    if reached_when is not None and reached_when not in PROBE_REACHED_WHEN:
+        raise ContractError("INVALID_PROBE", loc)
+    # A declared cli probe command, if present, must be a non-empty string list.
+    if kind == "cli":
+        command = probe.get("command")
+        if command is not None and not _is_nonempty_str_list(command):
+            raise ContractError(
+                "MISSING_COMMAND", f"{loc}:probe"
+            )
+
+
+def skill_by_phase(normalized: dict) -> dict:
+    """Project ``{(entity_type, phase): driver}`` over a validated contract.
+
+    The value is the full normalized driver object ``{name, kind, command}`` — the
+    binding ``next_action`` resolves. Assumes the contract has already passed
+    :func:`validate_contract` (i.e. came from :func:`load_contract`).
+    """
+    result: dict[tuple[str, str], dict] = {}
+    for et_name, et_body in normalized["entity_types"].items():
+        for phase in et_body["phases"]:
+            driver = phase["driver"]
+            result[(et_name, phase["name"])] = {
+                "name": driver.get("name"),
+                "kind": driver.get("kind"),
+                "command": driver.get("command"),
+            }
+    return result
+
+
+def summary(normalized: dict) -> dict:
+    """Project the ``validate`` JSON summary for a valid contract.
+
+    Shape: ``{schema, entity_types:[{name, phase_count}], driver_kinds:{<kind>:<count>}, ok}``.
+    Never includes ``command`` contents (Principle 4); only entity-type names and
+    phase counts appear, all bounded via :func:`bound_echo`.
+    """
+    entity_types = []
+    driver_kinds: dict[str, int] = {}
+    for et_name, et_body in normalized["entity_types"].items():
+        phases = et_body["phases"]
+        entity_types.append(
+            {"name": bound_echo(et_name), "phase_count": len(phases)}
+        )
+        for phase in phases:
+            kind = phase["driver"].get("kind")
+            driver_kinds[kind] = driver_kinds.get(kind, 0) + 1
+    return {
+        "schema": bound_echo(normalized.get("schema")),
+        "entity_types": entity_types,
+        "driver_kinds": driver_kinds,
+        "ok": True,
+    }
