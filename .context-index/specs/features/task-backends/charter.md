@@ -85,13 +85,13 @@ engine sees only role interfaces, adapters do the vendor-specific work.
 
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
-| Role interfaces | Define `EntitySource` / `StatusSink` / `EntityRegistrar` contracts + the `EntityRecord`/`DependencyEdge` shapes | must-have | v1 | implemented |
-| Fake adapter | In-memory adapter implementing all three roles — the engine specs' injected test double | must-have | v1 | implemented |
-| adev-native adapter | Implement the three roles over adev's `tasks.json` / `getIssueManager` | must-have | v1 | review-passed |
+| Role interfaces | Define `EntitySource` / `StatusSink` / `EntityRegistrar` contracts + the `EntityRecord`/`DependencyEdge` shapes | must-have | v1 | validated |
+| Fake adapter | In-memory adapter implementing all three roles — the engine specs' injected test double | must-have | v1 | validated |
+| adev-native adapter | Implement the three roles over adev's `tasks.json` / `getIssueManager` | must-have | v1 | implemented |
 | beads adapter | Implement the three roles over the `br` CLI (`br dep` for edges) | must-have | v1 | review-passed |
-| Adapter resolution | Resolve `BackendConfig` → adapter (from manifest / migration config) | must-have | v1 | implemented |
-| Idempotent writes | Dedupe entities + edges; no churn on unchanged state, across all adapters | must-have | v1 | implemented |
-| Adapter-conformance suite | One shared test suite every adapter must pass (incl. the fake) | should-have | v1 | implemented |
+| Adapter resolution | Resolve `BackendConfig` → adapter (from manifest / migration config) | must-have | v1 | validated |
+| Idempotent writes | Dedupe entities + edges; no churn on unchanged state, across all adapters | must-have | v1 | validated |
+| Adapter-conformance suite | One shared test suite every adapter must pass (incl. the fake) | should-have | v1 | validated |
 
 ## Deferred Capabilities
 

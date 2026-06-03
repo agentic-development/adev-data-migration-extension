@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 2,
+  "seq": 4,
   "epics": [
     {
       "id": "epic-1",
@@ -9,6 +9,14 @@
       "planRef": ".context-index/specs/features/task-backends/backend-interfaces.plan.md",
       "created": "2026-06-03T19:38:20.023Z",
       "updated": "2026-06-03T19:52:58.706Z"
+    },
+    {
+      "id": "epic-2",
+      "title": "adev-native Adapter — three backend roles over the adev task board",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/task-backends/adev-native-adapter.plan.md",
+      "created": "2026-06-03T20:02:46.945Z",
+      "updated": "2026-06-03T20:20:15.101Z"
     }
   ],
   "issues": []

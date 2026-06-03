@@ -5,3 +5,25 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"shell=False/injectable br; creds by name; no raw-output leak; minor bound/ordering notes folded.","ts":"2026-06-03T17:46:45.984Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"role sigs + data shapes + error taxonomy consistent across suite + engine; INVALID_REASON dropped.","ts":"2026-06-03T17:46:46.050Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T17:46:46.133Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T19:58:57.188Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.431Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.433Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.434Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.434Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.435Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"6","status":"pending","notes":null,"ts":"2026-06-03T20:02:41.435Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T20:03:04.240Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T20:05:11.348Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t1","status":"in_progress","notes":null,"ts":"2026-06-03T20:07:27.950Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t1","status":"done","notes":"Node board bridge + scratch-board helper; 3 tests green","ts":"2026-06-03T20:10:14.807Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t2","status":"in_progress","notes":null,"ts":"2026-06-03T20:10:14.809Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t2","status":"done","notes":"EntityRegistrar register/create_edges over board; 7 tests green","ts":"2026-06-03T20:12:40.686Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t3","status":"in_progress","notes":null,"ts":"2026-06-03T20:12:40.688Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t3","status":"done","notes":"EntitySource list_entities; 9 tests green","ts":"2026-06-03T20:13:34.135Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t4","status":"in_progress","notes":null,"ts":"2026-06-03T20:13:34.137Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t4","status":"done","notes":"StatusSink upsert/blocked/sync_edges; 13 tests green","ts":"2026-06-03T20:15:28.291Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t5","status":"in_progress","notes":null,"ts":"2026-06-03T20:15:28.293Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t5","status":"done","notes":"Named-error mapping STATUS_SINK_UNAVAILABLE/BACKEND_PROJECTION_ERROR; 16 tests green","ts":"2026-06-03T20:16:55.774Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t6","status":"in_progress","notes":null,"ts":"2026-06-03T20:16:55.775Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t6","status":"done","notes":"Factory wiring + conformance + eval fixture round-trip; 71 backend tests green","ts":"2026-06-03T20:19:03.470Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T20:20:19.621Z"}

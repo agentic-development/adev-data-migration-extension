@@ -6,13 +6,26 @@
 ---
 charter: task-backends
 kind: behavioral
-status: review-passed
+status: implemented
 risk_level: medium
 milestone: v1
 revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "5d1a067"
+  files:
+    - extensions/data-migration/engine/backends/__init__.py
+    - extensions/data-migration/engine/backends/adev_board_bridge.mjs
+    - extensions/data-migration/engine/backends/adev_native.py
+    - extensions/data-migration/engine/backends/errors.py
+    - extensions/data-migration/engine/backends/factory.py
+    - extensions/data-migration/engine/backends/tests/scratch_board.py
+    - extensions/data-migration/engine/backends/tests/test_adev_native.py
+    - extensions/data-migration/engine/backends/tests/test_conformance_adev_native.py
+    - extensions/data-migration/engine/backends/tests/test_factory.py
+  computed-at: "2026-06-03T20:19:42.082Z"
 ---
 
 ## Behavioral Contract
