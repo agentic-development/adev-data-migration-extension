@@ -19,6 +19,11 @@ _ENGINE_DIR = Path(__file__).resolve().parents[3] / "engine"
 # so it cannot be a Python package — bootstrap is imported as a top-level module).
 _SKILL_DIR = Path(__file__).resolve().parents[1]
 
-for _p in (str(_SKILL_DIR), str(_ENGINE_DIR)):
+# The tests dir itself, so the ``fixtures`` package (holding the eval charter
+# config + fake drivers) is importable as a top-level package by the
+# fixture-target acceptance test.
+_TESTS_DIR = Path(__file__).resolve().parent
+
+for _p in (str(_TESTS_DIR), str(_SKILL_DIR), str(_ENGINE_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
