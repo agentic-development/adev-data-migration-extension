@@ -37,6 +37,7 @@ Usage::
 from __future__ import annotations
 
 from lifecycle_errors import UNKNOWN_ENTITY_TYPE, LifecycleError, bound_echo
+from phase_contract import skill_by_phase
 
 P_UNKNOWN = "P_UNKNOWN"
 
@@ -71,3 +72,16 @@ def next_phase(contract: dict, entity_type: str, current_phase: str) -> str | No
     # safe, visible behavior is to report no successor (caller emits terminal/unresolved
     # by branch). We return None rather than fabricate a phase.
     return None
+
+
+def resolve_driver(contract: dict, entity_type: str, phase: str) -> dict | None:
+    """Return the ``{name, kind, command}`` driver bound to ``(entity_type, phase)``.
+
+    Projects ``SKILL_BY_PHASE`` over the (already-validated) contract and looks up the
+    tuple. Returns ``None`` when no binding exists — the caller maps ``None`` to the
+    ``unresolved`` hard-stop (exit 3). This function **never fabricates a fallback
+    driver** (constitution Principle 1, delegation-only); it only reports presence or
+    absence of a binding.
+    """
+    sbp = skill_by_phase(contract)
+    return sbp.get((entity_type, phase))

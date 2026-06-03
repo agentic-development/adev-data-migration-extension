@@ -80,3 +80,29 @@ def test_next_phase_unknown_entity_type_raises(tmp_path):
         assert exc.exit_code == 2
     else:  # pragma: no cover
         raise AssertionError("expected LifecycleError(UNKNOWN_ENTITY_TYPE)")
+
+
+# ---------------------------------------------------------------------------
+# Task 2 — driver resolution + unresolved (None) path
+# ---------------------------------------------------------------------------
+
+
+def test_resolve_driver_returns_bound_object(tmp_path):
+    contract = _write_contract(tmp_path)
+    driver = next_action.resolve_driver(contract, "transformation_pipeline", "GENERATE")
+    assert driver == {
+        "name": "generate_target",
+        "kind": "skill",
+        "command": ["migrate", "generate", "{entity}", "{slug}"],
+    }
+
+
+def test_resolve_driver_unbound_returns_none(tmp_path):
+    # A phase name that is not present in this type's SKILL_BY_PHASE projection.
+    contract = _write_contract(tmp_path)
+    assert next_action.resolve_driver(contract, "transformation_pipeline", "NOPE") is None
+
+
+def test_resolve_driver_unbound_entity_type_returns_none(tmp_path):
+    contract = _write_contract(tmp_path)
+    assert next_action.resolve_driver(contract, "no_such_type", "MODEL") is None
