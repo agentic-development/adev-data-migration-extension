@@ -12,8 +12,12 @@ project:
   # Repository type: monorepo | single-app | library | cli
   type: library
 
-# Active domain profile. Our extension's domain profile extends this.
-domain: data-engineering
+# Active domain profile for THIS repo. Our own modules (engine, skills, backends,
+# packaging) are software tooling, so the project domain is `software`. The extension
+# we BUILD ships a domain profile that extends `data-engineering`
+# (see extensions/data-migration/domain/ and .context-index/domains/data-engineering/
+# kept here as reference); per-module/charter frontmatter overrides this when needed.
+domain: software
 
 # ============================================================================
 # Sync Targets

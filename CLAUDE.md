@@ -114,7 +114,7 @@ ruff check .
 This project uses the Agentic Development Framework (adev).
 - Constitution: `.context-index/constitution.md`
 - Manifest: `.context-index/manifest.yaml`
-- Platform: Python 3.11+ / Node.js ≥18 · adev extension (Claude Code plugin) · pytest + node:test · domain: data-engineering
+- Platform: Python 3.11+ / Node.js ≥18 · adev extension (Claude Code plugin) · pytest + node:test · domain: software (the shipped extension's profile extends data-engineering)
 - Available skills: /adev:brainstorm, /adev:specify, /adev:review-specs, /adev:plan, /adev:implement, /adev:validate, /adev:debug, /adev:issues, /adev:hygiene
 
 ## Task Management
