@@ -1,0 +1,96 @@
+"""Unit tests for the adev-native backend adapter and its Node board bridge.
+
+Task 1 covers the Node<->Python seam: the bridge round-trips a board op against a
+scratch board and surfaces ``STATUS_SINK_UNAVAILABLE`` when the board cannot be
+resolved. Later tasks add the ``AdevNativeBackend`` role tests below.
+
+Every test runs against a ``scratch_board`` temp root — never a real board.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from .scratch_board import adev_root, scratch_board
+
+_HERE = Path(__file__).resolve().parent
+_BRIDGE = _HERE.parent / "adev_board_bridge.mjs"
+
+# The bridge needs adev's issue-board lib; we locate it by the ADEV_ROOT name.
+_ADEV_ROOT = adev_root()
+_needs_board = pytest.mark.skipif(
+    _ADEV_ROOT is None,
+    reason="ADEV_ROOT not set — cannot resolve the adev issue-board lib",
+)
+
+
+def _run_bridge(op: str, payload: dict, *, env_extra: dict | None = None):
+    """Invoke the bridge via argv (shell=False), feeding JSON on stdin."""
+    env = dict(os.environ)
+    if env_extra:
+        env.update(env_extra)
+    return subprocess.run(
+        ["node", str(_BRIDGE), op],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        env=env,
+        shell=False,
+    )
+
+
+@_needs_board
+def test_bridge_create_epic_then_list_round_trips():
+    with scratch_board() as root:
+        created = _run_bridge(
+            "create-epic",
+            {"project_root": root, "args": {"title": "Migration board"}},
+        )
+        assert created.returncode == 0, created.stderr
+        epic = json.loads(created.stdout.strip())
+        assert epic.get("title") == "Migration board"
+        assert epic.get("id")
+
+        listed = _run_bridge("list-epics", {"project_root": root, "args": {}})
+        assert listed.returncode == 0, listed.stderr
+        epics = json.loads(listed.stdout.strip())
+        assert any(e.get("id") == epic["id"] for e in epics)
+
+
+@_needs_board
+def test_bridge_create_issue_then_list_round_trips():
+    with scratch_board() as root:
+        created = _run_bridge(
+            "create",
+            {"project_root": root, "args": {"title": "model:stg_orders"}},
+        )
+        assert created.returncode == 0, created.stderr
+        issue = json.loads(created.stdout.strip())
+        assert issue.get("title") == "model:stg_orders"
+        assert issue.get("id")
+
+        listed = _run_bridge("list", {"project_root": root, "args": {}})
+        assert listed.returncode == 0, listed.stderr
+        issues = json.loads(listed.stdout.strip())
+        assert any(i.get("title") == "model:stg_orders" for i in issues)
+
+
+@_needs_board
+def test_bridge_missing_manifest_emits_status_sink_unavailable(tmp_path):
+    # A root with no .context-index/manifest.yaml cannot resolve a manager.
+    result = _run_bridge(
+        "list", {"project_root": str(tmp_path), "args": {}}
+    )
+    assert result.returncode != 0
+    payload = json.loads(result.stdout.strip())
+    assert payload == {"error": "STATUS_SINK_UNAVAILABLE"}
+    # No raw stack trace leaked anywhere in the bridge's output.
+    combined = result.stdout + result.stderr
+    assert "at Object." not in combined
+    assert "Error:" not in combined
+    assert ".mjs:" not in combined
