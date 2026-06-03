@@ -12,6 +12,7 @@ rather than reaching into submodules. Re-exports are added as each task lands.
 
 from __future__ import annotations
 
+from .adev_native import AdevNativeBackend
 from .conformance import run_conformance
 from .errors import (
     INVALID_ENTITY_ID,
@@ -58,6 +59,7 @@ __all__ = [
     "EdgeResult",
     # adapters
     "FakeBackend",
+    "AdevNativeBackend",
     # factory
     "resolve_backend",
     "BackendConfig",

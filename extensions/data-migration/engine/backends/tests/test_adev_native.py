@@ -94,3 +94,80 @@ def test_bridge_missing_manifest_emits_status_sink_unavailable(tmp_path):
     assert "at Object." not in combined
     assert "Error:" not in combined
     assert ".mjs:" not in combined
+
+
+# ---------------------------------------------------------------------------
+# Task 2: EntityRegistrar over the board (register_entities / create_edges)
+# ---------------------------------------------------------------------------
+
+
+@_needs_board
+def test_register_entities_creates_one_issue_per_entity_keyed_by_id():
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        result = be.register_entities([
+            EntityRecord(id="model:stg_orders", entity_type="model"),
+            EntityRecord(
+                id="model:order_summary",
+                entity_type="model",
+                upstreams=["model:stg_orders"],
+            ),
+        ])
+        assert set(result.created) == {"model:stg_orders", "model:order_summary"}
+        assert result.unchanged == []
+
+
+@_needs_board
+def test_register_entities_is_idempotent_no_duplicate_issues():
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        recs = [EntityRecord(id="model:stg_orders", entity_type="model")]
+        be.register_entities(recs)
+        second = be.register_entities(recs)
+        assert second.created == []
+        assert second.unchanged == ["model:stg_orders"]
+        # Re-run created no duplicate issue on the board.
+        listed = _run_bridge("list", {"project_root": root, "args": {}})
+        issues = json.loads(listed.stdout.strip())
+        keyed = [i for i in issues if i.get("title") == "model:stg_orders"]
+        assert len(keyed) == 1
+
+
+@_needs_board
+def test_create_edges_links_downstream_to_upstream_idempotent():
+    from .. import AdevNativeBackend
+    from ..types import DependencyEdge, EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([
+            EntityRecord(id="model:stg_orders", entity_type="model"),
+            EntityRecord(id="model:order_summary", entity_type="model"),
+        ])
+        edge = DependencyEdge(from_="model:order_summary", to="model:stg_orders")
+        first = be.create_edges([edge])
+        assert first.created == [edge]
+        assert first.unchanged == []
+        second = be.create_edges([edge])
+        assert second.created == []
+        assert second.unchanged == [edge]
+
+
+@_needs_board
+def test_register_entities_rejects_malformed_id():
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import INVALID_ENTITY_ID
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        with pytest.raises(BackendError) as exc:
+            be.register_entities([EntityRecord(id="BadId", entity_type="model")])
+        assert exc.value.code == INVALID_ENTITY_ID
+        assert exc.value.exit_code == 2

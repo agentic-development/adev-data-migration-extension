@@ -23,9 +23,17 @@ from .roles import BackendAdapter
 
 class BackendConfig(TypedDict, total=False):
     """Config selecting an adapter. ``backend`` is required in practice; other
-    keys are adapter-specific connection settings (credentials by name only)."""
+    keys are adapter-specific connection settings (credentials by name only).
+
+    Adapter-specific keys:
+
+    - ``adev-native``: ``project_root`` — the consumer project root whose
+      ``.context-index/manifest.yaml`` selects the task backend. The adev lib
+      location is resolved by the ``ADEV_ROOT`` env-var NAME, never inlined.
+    """
 
     backend: str
+    project_root: str
 
 
 def _deferred(name: str) -> Callable[[Mapping[str, Any]], BackendAdapter]:
