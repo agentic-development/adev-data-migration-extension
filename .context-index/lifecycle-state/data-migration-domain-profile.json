@@ -1,0 +1,37 @@
+{
+  "spec": ".context-index/specs/features/domain/data-migration-domain-profile.spec.md",
+  "milestone": "v1",
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T22:43:21.184Z",
+      "verdict": "PASS",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:47:52.714Z",
+      "verdict": "plan-created",
+      "notes": "8 tasks; epic-15"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:48:56.560Z",
+      "verdict": "6 auto, 2 assisted"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-03T22:43:21.094Z",
+  "updated": "2026-06-03T22:48:56.560Z"
+}

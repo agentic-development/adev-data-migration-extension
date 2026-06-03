@@ -13,3 +13,32 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev3: skipped[] lists line numbers not content; ids still bounded; not-probeable=exit3 is status-only. No new surface.","ts":"2026-06-03T16:14:46.871Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev3: exit-code space + tolerated-fault keys consistent across all 5 specs; no collisions.","ts":"2026-06-03T16:14:46.919Z"}
 {"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T16:14:46.981Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T22:02:32.690Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.001Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.044Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.086Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.129Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.172Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.214Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T22:07:19.302Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T22:09:16.112Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"in_progress","notes":null,"ts":"2026-06-03T22:11:05.592Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"done","notes":"Added DEPENDENCY_CYCLE, ENTITY_SET_TOO_LARGE, ENTITY_SOURCE_UNAVAILABLE (exit 2)","ts":"2026-06-03T22:12:34.359Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"in_progress","notes":null,"ts":"2026-06-03T22:12:34.361Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"done","notes":"dependency_graph lib: edges, cap guard, DFS cycle, comparator, view fns","ts":"2026-06-03T22:15:20.540Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"in_progress","notes":null,"ts":"2026-06-03T22:15:20.542Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"done","notes":"phase_ready frontier CLI (gated, sorted, idempotent)","ts":"2026-06-03T22:16:24.526Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"in_progress","notes":null,"ts":"2026-06-03T22:16:24.528Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"done","notes":"phase_blocked classifier (3 reasons, precedence, counted sets)","ts":"2026-06-03T22:17:46.222Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-03T22:17:46.224Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"done","notes":"phase_backlog CLI (ordered remaining chain + length)","ts":"2026-06-03T22:18:34.527Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"in_progress","notes":null,"ts":"2026-06-03T22:18:34.529Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"done","notes":"fixture-target frontier gate hold/release (stg_* -> order_summary)","ts":"2026-06-03T22:19:22.593Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T22:20:11.600Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T22:21:36.692Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha b007e6a; all 11 files committed","ts":"2026-06-03T22:22:29.779Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 12 acceptance criteria satisfied with strict tests (221 passed)","ts":"2026-06-03T22:22:29.823Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"backend-agnostic via EntitySource; fail-visible counted sets; bounded echo; snake_case/JSON CLIs","ts":"2026-06-03T22:22:29.865Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-8-boundaries","severity":"warning","verdict":"PASS","notes":"SKIP: no governance directory configured","ts":"2026-06-03T22:22:29.911Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-9-transition-gates","severity":"warning","verdict":"PASS","notes":"SKIP: no transitions configured","ts":"2026-06-03T22:22:29.953Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T22:23:22.217Z"}

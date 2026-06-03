@@ -27,3 +27,11 @@
 {"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t6","status":"in_progress","notes":null,"ts":"2026-06-03T20:16:55.775Z"}
 {"event":"plan_task","plan":".context-index/specs/features/task-backends/adev-native-adapter.plan.md","task_id":"t6","status":"done","notes":"Factory wiring + conformance + eval fixture round-trip; 71 backend tests green","ts":"2026-06-03T20:19:03.470Z"}
 {"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T20:20:19.621Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T20:27:32.470Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1-quality-gates","severity":"warning","verdict":"PASS","notes":"pytest 71 passed (ADEV_ROOT set); ruff clean","ts":"2026-06-03T20:29:32.144Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"manifest matches sha 5d1a067; all 9 files committed","ts":"2026-06-03T20:29:32.191Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.6-code-drift","severity":"warning","verdict":"PASS","notes":"no drift_detected","ts":"2026-06-03T20:29:32.236Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 8 acceptance criteria satisfied; tests strict","ts":"2026-06-03T20:29:32.284Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"backend-agnostic, creds-by-name, named codes, idempotent — all honored","ts":"2026-06-03T20:29:32.333Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T20:30:21.628Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/backends/factory.py","drift_at":"2026-06-03T20:42:05.176Z","ts":"2026-06-03T20:42:05.179Z"}

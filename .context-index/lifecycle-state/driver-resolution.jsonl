@@ -38,3 +38,9 @@
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t7","status":"in_progress","notes":null,"ts":"2026-06-03T21:56:37.715Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t7","status":"done","notes":"fixture-target over reference contract","ts":"2026-06-03T21:57:40.624Z"}
 {"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T21:58:29.289Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T21:59:45.243Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha 2704838","ts":"2026-06-03T22:00:32.578Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 10 acceptance criteria verified against source + tests","ts":"2026-06-03T22:00:32.621Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"delegation-only, disk-truth, SEC-DR-1 shell=False, no AI attribution honored","ts":"2026-06-03T22:00:32.665Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T22:01:21.608Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/lifecycle_errors.py","drift_at":"2026-06-03T22:11:43.324Z","ts":"2026-06-03T22:11:43.324Z"}

@@ -6,13 +6,31 @@
 ---
 charter: domain
 kind: artifact
-status: review-passed
+status: implemented
 risk_level: low
 milestone: v1
 revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "d28c2ab"
+  files:
+    - extensions/data-migration/domain/charter-template.md
+    - extensions/data-migration/domain/gate-config.yaml
+    - extensions/data-migration/domain/gates.yaml
+    - extensions/data-migration/domain/reviewers.yaml
+    - extensions/data-migration/domain/spec-template.md
+    - extensions/data-migration/domain/test-config.yaml
+    - extensions/data-migration/domain/tests/__init__.py
+    - extensions/data-migration/domain/tests/conftest.py
+    - extensions/data-migration/domain/tests/test_fixture_target.py
+    - extensions/data-migration/domain/tests/test_recognized_files.py
+    - extensions/data-migration/domain/tests/test_reviewers_severity_stamping.py
+    - extensions/data-migration/domain/tests/test_templates_vendor_neutral.py
+    - extensions/data-migration/domain/tests/test_yaml_well_formed.py
+    - extensions/data-migration/domain/verification.yaml
+  computed-at: "2026-06-03T23:00:59.486Z"
 ---
 
 ## Behavioral Contract
