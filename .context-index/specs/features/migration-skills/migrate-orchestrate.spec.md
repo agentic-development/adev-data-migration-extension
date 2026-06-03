@@ -6,13 +6,31 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-passed
+status: implemented
 risk_level: high
 milestone: v1
 revision: 5
 charter-revision: 5
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "59506a2"
+  files:
+    - extensions/data-migration/skills/migrate-orchestrate/SKILL.md
+    - extensions/data-migration/skills/migrate-orchestrate/__init__.py
+    - extensions/data-migration/skills/migrate-orchestrate/orchestrate.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/__init__.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/conftest.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/fixtures/__init__.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/fixtures/eval_orchestrate_env.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_dispatch.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_fixture_target.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_frontier.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_loop.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_macro.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_record_reread.py
+    - extensions/data-migration/skills/migrate-orchestrate/tests/test_skill_md.py
+  computed-at: "2026-06-03T23:48:14.063Z"
 ---
 
 ## Behavioral Contract

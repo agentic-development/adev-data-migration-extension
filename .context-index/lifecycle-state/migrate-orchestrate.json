@@ -1,0 +1,37 @@
+{
+  "spec": ".context-index/specs/features/migration-skills/migrate-orchestrate.spec.md",
+  "milestone": "v1",
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T23:27:56.222Z",
+      "verdict": "PASS",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:32:24.135Z",
+      "verdict": "plan-created",
+      "notes": "7 tasks; epic-17; exit-code discrepancy flagged (engine=3 authoritative)"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:33:45.585Z",
+      "verdict": "4 auto, 3 assisted"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-03T23:27:56.133Z",
+  "updated": "2026-06-03T23:33:45.585Z"
+}
