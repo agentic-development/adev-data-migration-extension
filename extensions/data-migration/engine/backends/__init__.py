@@ -1,0 +1,27 @@
+"""Backend abstraction for the migration engine.
+
+This package defines the backend-agnostic contract surface the engine and skills
+depend on: the named error codes, the cross-adapter data shapes, the three role
+Protocols, the in-memory fake adapter, the ``resolve_backend`` factory, and the
+reusable adapter-conformance suite. Concrete adapters (adev-native, beads)
+implement these roles in sibling modules.
+
+The public surface is re-exported here so consumers import from ``backends``
+rather than reaching into submodules. Re-exports are added as each task lands.
+"""
+
+from __future__ import annotations
+
+from .errors import (
+    INVALID_ENTITY_ID,
+    INVALID_STATE,
+    UNKNOWN_BACKEND,
+    BackendError,
+)
+
+__all__ = [
+    "BackendError",
+    "UNKNOWN_BACKEND",
+    "INVALID_ENTITY_ID",
+    "INVALID_STATE",
+]
