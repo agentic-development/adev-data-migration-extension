@@ -82,6 +82,9 @@ __all__ = [
     "sanitize_dispatch_fields",
     "validate_dispatch_path",
     "is_credential_reference_safe",
+    "next_macro_substep",
+    "MacroDecision",
+    "macro_decision",
 ]
 
 
@@ -516,3 +519,79 @@ def is_credential_reference_safe(value: str) -> bool:
     if len(text) > _MAX_ENV_VAR_NAME_LEN:
         return False
     return bool(_ENV_VAR_NAME_RE.match(text))
+
+
+# --------------------------------------------------------------------------
+# Task 4: resumable pipeline macro sub-step expansion
+# --------------------------------------------------------------------------
+
+
+def next_macro_substep(
+    recorded: Sequence[str],
+    available: Sequence[str],
+) -> Optional[str]:
+    """Return the single next adev macro step to dispatch this turn, or ``None``.
+
+    A ``pipeline`` phase is driven one sub-step per turn along the fixed adev
+    chain (``available`` — the engine's ``MACRO_CHAIN``, with ``route`` omitted
+    for an entity that has no route step). ``recorded`` is the set of
+    ``<phase>/<step>`` macro sub-events already present (re-read fresh each turn,
+    never carried in memory — Principle 2). The first step in ``available`` with
+    no recorded sub-event is returned; a fully-recorded macro yields ``None`` (the
+    resume point that lets a re-run continue at the correct step and never re-run
+    a completed adev step). The helper consumes the chain order from ``available``
+    — it does not re-derive it (the engine's ``next_action`` owns the chain).
+    """
+    recorded_set = set(recorded)
+    for step in available:
+        if step not in recorded_set:
+            return step
+    return None
+
+
+@dataclass(frozen=True)
+class MacroDecision:
+    """What the orchestrator does this turn for a ``pipeline`` phase.
+
+    * ``dispatch_substep`` — a sub-step is pending; dispatch ``substep`` as a fresh
+      subagent invoking that adev skill.
+    * ``stamp_phase`` — every sub-step is recorded (``macro_next is None``) AND the
+      phase probe holds; stamp the macro phase reached.
+    * ``await_probe`` — every sub-step is recorded but the phase probe does not yet
+      hold; do not stamp (no false advance).
+    * ``blocked_at`` — the just-run sub-step failed; the phase is blocked at
+      ``substep`` and resumable at ``resume_at`` (the same step).
+    """
+
+    action: str
+    substep: Optional[str] = None
+    resume_at: Optional[str] = None
+
+
+def macro_decision(
+    macro_next: Optional[str],
+    probe_result: Optional[Mapping[str, Any]],
+    last_substep_failed: bool,
+) -> MacroDecision:
+    """Decide the macro action for a ``pipeline`` phase this turn.
+
+    Precedence:
+
+    1. ``last_substep_failed`` → ``blocked_at(macro_next)`` (a BLOCK/FAIL in a
+       gate sub-step like ``review-specs`` / ``validate`` marks the macro phase
+       blocked at that step, resumable at ``macro_next``).
+    2. ``macro_next`` is a step → ``dispatch_substep`` (one sub-step per turn).
+    3. ``macro_next is None`` AND the phase probe holds → ``stamp_phase`` (every
+       sub-step recorded and the phase is genuinely reached).
+    4. ``macro_next is None`` but the probe does not hold → ``await_probe`` (do not
+       stamp — record-by-re-read, never a false advance).
+    """
+    if last_substep_failed:
+        return MacroDecision(
+            action="blocked_at", substep=macro_next, resume_at=macro_next
+        )
+    if macro_next is not None:
+        return MacroDecision(action="dispatch_substep", substep=macro_next)
+    if should_skip_for_probe(probe_result):
+        return MacroDecision(action="stamp_phase")
+    return MacroDecision(action="await_probe")
