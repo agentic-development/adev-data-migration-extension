@@ -35,6 +35,9 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
   readiness gate that holds a downstream phase until its upstream reaches the required phase.
 - **Driver resolution semantics**: exactly one driver per `(entity_type, phase)` or `UNRESOLVED`
   (a hard-stop); `driver_kind ∈ {cli, command, specialist, adev-skill, adev-pipeline, UNRESOLVED}`.
+- **A reference `migration-phases.yaml` for the `adev-migrations-eval` fixture** (legacy →
+  dbt+DuckDB) shipped as the canonical contract test case every engine CLI is exercised against
+  (`fixtures/adev-migrations-eval`). It is a test artifact, not consumer-facing engine code.
 
 ### Out of Scope
 
@@ -55,6 +58,7 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 | task-backends | internal module | Interface to write (project) and read phase status and dependency edges for the chosen backend. |
 | adev lifecycle-state convention | shared library | Per-entity JSONL event-log placement/format under `.context-index/lifecycle-state/`. |
 | consumer phase contract + drivers | external (project-supplied) | The `migration-phases.yaml` a consumer authors and the drivers its `SKILL_BY_PHASE` names. |
+| adev-migrations-eval fixture | test fixture (submodule) | Canonical legacy → dbt+DuckDB phase contract and real entities every Live Spec is verified against (`fixtures/adev-migrations-eval`). |
 
 ## Domain Model
 
@@ -146,4 +150,5 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 | Idempotency / Resumability | Re-running is a no-op when probes already hold; resume from any phase or blocked point with no private state to corrupt. |
 | Observability | Every transition and blocker is recorded in append-only JSONL; all CLIs emit a structured JSON summary on stdout. |
 | Security | Path containment (reject `..` / absolute escapes / symlink escapes); credentials referenced by env-var name only; no secret material in logs or evidence. |
-| Testability | Every CLI is a pure function of (contract + logs + backend) and is exercised with fixture contracts and synthetic logs. |
+| Testability | Every CLI is a pure function of (contract + logs + backend), exercised with synthetic logs and a contract fixture. |
+| **Fixture-target verification (charter-level, inherited by ALL specs)** | **Every Live Spec under this charter MUST include at least one acceptance check executed against the `adev-migrations-eval` fixture's reference legacy → dbt+DuckDB phase contract** (`fixtures/adev-migrations-eval`) — e.g. the engine's frontier / `next_action` / `probe` / `stamp` behavior produces the correct result over the fixture's real legacy-config → dbt-model entities. This is a non-negotiable testing contract that downstream `/adev:specify` and `/adev:plan` propagate into every spec and task; a spec without a fixture-target check is incomplete. Synthetic-log and contract-fixture unit tests remain required in addition (they are not a substitute). |
