@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 8,
+  "seq": 10,
   "epics": [
     {
       "id": "epic-1",
@@ -33,6 +33,14 @@
       "planRef": ".context-index/specs/features/migration-engine/phase-contract-core.plan.md",
       "created": "2026-06-03T20:54:45.863Z",
       "updated": "2026-06-03T21:14:53.229Z"
+    },
+    {
+      "id": "epic-5",
+      "title": "Lifecycle Log and Phase Reads — stamp, get_phase, probe_phase",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md",
+      "created": "2026-06-03T21:24:14.469Z",
+      "updated": "2026-06-03T21:37:27.855Z"
     }
   ],
   "issues": []
