@@ -6,10 +6,10 @@
 ---
 charter: migration-engine
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
@@ -47,10 +47,20 @@ dependencies:                         # OPTIONAL — cross-entity readiness gati
   default_required_upstream_phase: <PHASE_NAME>   # phase an upstream must reach to unblock a downstream
 ```
 
-The loader normalizes this into: `{schema, entity_types: {<name>: {phases: [{name, index, probe?, driver}]}}, dependencies}`,
+The loader normalizes this into `{schema, entity_types: {<name>: {phases: [{name, index, probe?, driver}]}}, dependencies}`,
 assigning each phase a zero-based `index` from list position. The `SKILL_BY_PHASE` map consumed by
-`next_action` is `{(entity_type, phase_name): driver}` projected from the normalized phases. The
-contract carries **no** vendor, source-system, cloud, or target-framework terms (Principle 3).
+`next_action` is `{(entity_type, phase): driver}` where the value is the **full normalized driver
+object** `{name, kind, command}` (matching the charter's `{driver, driver_kind, command}` Interface
+Contract). The contract carries **no** vendor, source-system, cloud, or target-framework terms
+(Principle 3).
+
+**Scope boundaries (from review):** (1) A `pipeline` `driver.kind` is **accepted and validated** by
+this loader, but its macro *expansion* has no resolution semantics in v1 (deferred per charter) —
+expansion belongs to `migrate-orchestrate`. (2) Parsing uses a **safe YAML loader** (no alias/anchor
+expansion, no custom constructors) behind a file-size guard. (3) **Runtime token substitution** of
+`{entity}`/`{slug}`/`{entity_type}` into `command` argv — and the safety of the substituted values —
+is the **orchestrator's** concern (a later spec, SEC-1). This loader's only `command` obligation is
+structural: a declared `command` must be a **non-empty list of strings**.
 
 ## System Constitution Reference
 
@@ -78,7 +88,9 @@ Not applicable — this is a CLI/library capability with no UI.
 
 - [ ] The `migration-phases@1` schema is documented with every field and its allowed values.
 - [ ] The loader returns the normalized object (entity types → ordered phases with `index`, probe, driver; plus `dependencies`) for a valid contract and performs **no writes**.
-- [ ] The loader projects a correct `SKILL_BY_PHASE` map `{(entity_type, phase): driver}`.
+- [ ] The loader projects a correct `SKILL_BY_PHASE` map `{(entity_type, phase): driver}`, where each value is the full driver object `{name, kind, command}`.
+- [ ] Parsing uses a safe YAML loader (no alias/anchor expansion, no custom constructors) behind a file-size guard (`CONTRACT_TOO_LARGE`).
+- [ ] Error codes and the JSON summary bound echoed values (≤128 chars, printable only) and never echo `command` contents.
 - [ ] Each error case below produces its exact named code on stderr and exit 2, writing nothing.
 - [ ] The path-safety guard rejects `..` components, absolute paths outside the project root, and symlink escapes with `PATH_ESCAPE:<path>` **before** any file read.
 - [ ] `validate` emits a structured JSON summary `{schema, entity_types:[{name, phase_count}], driver_kinds:{<kind>:<count>}, ok:true}` on success.
@@ -91,6 +103,7 @@ Not applicable — this is a CLI/library capability with no UI.
 - The project root is resolvable (the directory containing `.context-index/`).
 - A contract path (default `contracts/migration-phases.yaml`, overridable) is supplied to the loader.
 - Loading and validation are **read-only**: no lifecycle log, backend, or filesystem mutation occurs.
+- The contract is parsed with a **safe loader** (no alias/anchor expansion, no custom constructors) behind a file-size guard before any structural validation runs.
 
 ## Behaviors
 
@@ -104,7 +117,13 @@ Not applicable — this is a CLI/library capability with no UI.
 - **When** a phase's `driver.kind` is not one of `{cli, specialist, skill, pipeline}` (note: `UNRESOLVED` is a runtime resolution outcome, not a legal contract value), **then** load fails with `INVALID_DRIVER_KIND:<entity_type>:<phase>:<kind>` and exit 2.
 - **When** a present `probe.kind` is not one of `{cli, none}`, or `probe.reached_when` is not one of `{exit_zero, stdout_json_true}`, **then** load fails with `INVALID_PROBE:<entity_type>:<phase>` and exit 2.
 - **When** `dependencies.default_required_upstream_phase` names a phase that exists in no entity type, **then** load fails with `UNKNOWN_GATE_PHASE:<phase>` and exit 2.
-- **When** any path argument (contract path, and any log/output path the guard is asked to screen) resolves outside the project root, contains a `..` component, or traverses a symlink that escapes the root, **then** the path-safety guard fails with `PATH_ESCAPE:<path>` and exit 2 **before** opening the file.
+- **When** any path argument (contract path, and any log/output path the guard is asked to screen) resolves outside the project root, contains a `..` component, or traverses a symlink that escapes the root, **then** the path-safety guard fails with `PATH_ESCAPE:<path>` and exit 2 **before** opening the file. The guard resolves the real path and opens it without following the final symlink component (`O_NOFOLLOW` / fd-pinned); on a single-user local filesystem any residual TOCTOU window is an accepted, documented risk.
+- **When** a phase's `driver` (or a declared `probe`) has a `command` that is missing, empty, or not a list of strings, **then** load fails with `MISSING_COMMAND:<entity_type>:<phase>:<driver|probe>` and exit 2.
+- **When** an `entity_type` name does not match `^[a-z][a-z0-9_]*$`, **then** load fails with `INVALID_ENTITY_TYPE_NAME:<name>` and exit 2.
+- **When** the contract file exceeds the size guard (default 1 MiB) or its YAML uses alias/anchor expansion beyond the safe-loader limit, **then** load fails with `CONTRACT_TOO_LARGE` and exit 2 **before** full materialization.
+- **When** the contract is unreadable or not well-formed YAML, **then** load fails with `CONTRACT_PARSE_ERROR:<line>:<col>` and exit 2.
+- **When** any error code or the JSON summary would echo a contract value, **then** the emitted value is length-bounded (≤128 chars) and stripped of non-printable characters, and a `command` array's contents are **never** echoed — only the entity type and phase name identify the location (no credential leakage).
+- **When** `load`/`validate` is run on the reference fixture contract for `adev-migrations-eval` (legacy → dbt+DuckDB), **then** it validates clean and its `SKILL_BY_PHASE` projection contains the fixture's expected `(entity_type, phase)` driver bindings. *(Charter fixture-target contract.)*
 - **When** `validate` is run on a valid contract, **then** it prints the structured JSON summary and exits 0.
 
 ## Postconditions
@@ -126,4 +145,7 @@ Not applicable — this is a CLI/library capability with no UI.
 | Malformed `probe` block | Fail fast | `INVALID_PROBE` (exit 2) |
 | Gate phase not found in any type | Fail fast | `UNKNOWN_GATE_PHASE` (exit 2) |
 | Path escapes project root | Reject before read | `PATH_ESCAPE` (exit 2) |
+| `cli`/`skill`/`pipeline` driver or probe with missing/empty/non-string-list `command` | Fail fast | `MISSING_COMMAND` (exit 2) |
+| Entity-type name not `^[a-z][a-z0-9_]*$` | Fail fast | `INVALID_ENTITY_TYPE_NAME` (exit 2) |
+| Contract over size guard / unsafe alias expansion | Reject before full materialization | `CONTRACT_TOO_LARGE` (exit 2) |
 | Unreadable / malformed YAML | Fail fast with parse location | `CONTRACT_PARSE_ERROR` (exit 2) |
