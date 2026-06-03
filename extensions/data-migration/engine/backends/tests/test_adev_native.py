@@ -171,3 +171,45 @@ def test_register_entities_rejects_malformed_id():
             be.register_entities([EntityRecord(id="BadId", entity_type="model")])
         assert exc.value.code == INVALID_ENTITY_ID
         assert exc.value.exit_code == 2
+
+
+# ---------------------------------------------------------------------------
+# Task 3: EntitySource over the board (list_entities)
+# ---------------------------------------------------------------------------
+
+
+@_needs_board
+def test_list_entities_reconstructs_records_and_upstreams():
+    from .. import AdevNativeBackend
+    from ..types import DependencyEdge, EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([
+            EntityRecord(id="model:stg_orders", entity_type="model"),
+            EntityRecord(id="model:order_summary", entity_type="model"),
+        ])
+        be.create_edges([
+            DependencyEdge(from_="model:order_summary", to="model:stg_orders"),
+        ])
+
+        listed = {rec.id: rec for rec in be.list_entities()}
+        assert set(listed) == {"model:stg_orders", "model:order_summary"}
+        assert listed["model:order_summary"].entity_type == "model"
+        assert listed["model:order_summary"].upstreams == ["model:stg_orders"]
+        assert listed["model:stg_orders"].upstreams == []
+
+
+@_needs_board
+def test_list_entities_excludes_non_migration_issues():
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+        # A plain non-keyed issue (no "<type>:<slug>" title) is not a migration entity.
+        _run_bridge("create", {"project_root": root, "args": {"title": "housekeeping"}})
+
+        ids = {rec.id for rec in be.list_entities()}
+        assert ids == {"model:stg_orders"}

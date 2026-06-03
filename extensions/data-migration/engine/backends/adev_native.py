@@ -146,6 +146,43 @@ class AdevNativeBackend:
             index[entity_id] = issue
         return issue
 
+    # -- EntitySource ------------------------------------------------------
+
+    def list_entities(self) -> List[EntityRecord]:
+        """Reconstruct one ``EntityRecord`` per migration issue from the board.
+
+        Read-only. ``entity_type`` is parsed from the ``<entity_type>:<slug>``
+        title key; ``upstreams`` are rebuilt by mapping each board dependency id
+        back to the keyed title of the upstream issue. Non-migration issues
+        (titles without a ``<type>:<slug>`` key) are excluded.
+        """
+
+        issues = self._list_issues()
+        # board-id -> entity-id (title), for migration-keyed issues only.
+        id_to_key: Dict[str, str] = {}
+        keyed: List[dict] = []
+        for issue in issues:
+            title = issue.get("title")
+            if isinstance(title, str) and ":" in title:
+                keyed.append(issue)
+                bid = issue.get("id")
+                if bid is not None:
+                    id_to_key[bid] = title
+
+        records: List[EntityRecord] = []
+        for issue in keyed:
+            key = issue["title"]
+            entity_type = key.split(":", 1)[0]
+            upstreams = [
+                id_to_key[dep]
+                for dep in (issue.get("dependencies") or [])
+                if dep in id_to_key
+            ]
+            records.append(
+                EntityRecord(id=key, entity_type=entity_type, upstreams=upstreams)
+            )
+        return records
+
     # -- EntityRegistrar ---------------------------------------------------
 
     def register_entities(self, entities: Iterable[EntityRecord]) -> RegisterResult:
