@@ -29,3 +29,4 @@
 {"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"6","status":"done","notes":"fixture-target acceptance: 4 entities + 3 edges, idempotent","ts":"2026-06-03T23:21:31.675Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"7","status":"in_progress","notes":null,"ts":"2026-06-03T23:21:31.678Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"7","status":"done","notes":"SKILL.md authored; structure tests green","ts":"2026-06-03T23:23:14.634Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T23:24:25.565Z"}
