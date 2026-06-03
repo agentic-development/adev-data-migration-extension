@@ -10,6 +10,7 @@ Resolves the profile dir directly so the cases run standalone before the shared 
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -27,6 +28,17 @@ YAML_FILES = [
 
 def _load(name: str):
     return yaml.safe_load((PROFILE_DIR / name).read_text(encoding="utf-8"))
+
+
+# ── Completeness sweep (finalized in Task 6): all five YAML files parse ─────
+
+
+@pytest.mark.parametrize("name", YAML_FILES)
+def test_yaml_file_parses_to_mapping(name):
+    path = PROFILE_DIR / name
+    assert path.is_file(), f"{name} missing from the profile"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(data, dict) and data, f"{name} must parse to a non-empty mapping"
 
 
 # ── Task 4: gates.yaml + verification.yaml ─────────────────────────────────
