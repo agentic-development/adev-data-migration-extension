@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import pytest
 
+from backends.types import EntityRecord
+
 import bootstrap
 
 
@@ -73,3 +75,87 @@ def test_resolve_registrar_unavailable_raises_named_error():
         bootstrap.resolve_registrar(cfg, _resolve=lambda _c: _NotARegistrar())
     assert exc.value.code == "ENTITY_REGISTRAR_UNAVAILABLE"
     assert exc.value.exit_code == 2
+
+
+# --------------------------------------------------------------------------
+# Task 2: enumerate stage + subset scoping (dropped_tail)
+# --------------------------------------------------------------------------
+
+
+def _unsorted_driver():
+    """An injected enumerate driver returning candidates out of id order."""
+
+    def _driver(config):
+        return [
+            EntityRecord(id="transformation_pipeline:zeta", entity_type="transformation_pipeline"),
+            EntityRecord(id="ingestion_pipeline:alpha", entity_type="ingestion_pipeline"),
+            EntityRecord(id="transformation_pipeline:mid", entity_type="transformation_pipeline"),
+        ]
+
+    return _driver
+
+
+def test_enumerate_stable_sorts_by_id():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+    scope = bootstrap.enumerate_candidates(cfg, _unsorted_driver())
+    assert [e.id for e in scope.carried] == [
+        "ingestion_pipeline:alpha",
+        "transformation_pipeline:mid",
+        "transformation_pipeline:zeta",
+    ]
+    assert scope.dropped_tail == []
+
+
+def test_enumerate_empty_raises_no_entities():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+    with pytest.raises(bootstrap.NoEntities) as exc:
+        bootstrap.enumerate_candidates(cfg, lambda config: [])
+    assert exc.value.code == "NO_ENTITIES"
+    assert exc.value.exit_code == 2
+    # Echoes the charter that was searched (fail visibly).
+    assert "demo" in str(exc.value)
+
+
+def test_enumerate_limit_records_dropped_tail():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+    scope = bootstrap.enumerate_candidates(cfg, _unsorted_driver(), limit=1)
+    assert [e.id for e in scope.carried] == ["ingestion_pipeline:alpha"]
+    # The tail is recorded (by id), never silently truncated.
+    assert scope.dropped_tail == [
+        "transformation_pipeline:mid",
+        "transformation_pipeline:zeta",
+    ]
+
+
+def test_enumerate_pipelines_filters_to_named_slugs():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+    scope = bootstrap.enumerate_candidates(
+        cfg, _unsorted_driver(), pipelines=["alpha", "zeta"]
+    )
+    assert {e.id for e in scope.carried} == {
+        "ingestion_pipeline:alpha",
+        "transformation_pipeline:zeta",
+    }
+    # The non-selected candidate is the dropped tail.
+    assert scope.dropped_tail == ["transformation_pipeline:mid"]
+    assert scope.missing_pipelines == []
+
+
+def test_enumerate_pipelines_records_unmatched_requested_slugs():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+    scope = bootstrap.enumerate_candidates(
+        cfg, _unsorted_driver(), pipelines=["alpha", "ghost"]
+    )
+    assert {e.id for e in scope.carried} == {"ingestion_pipeline:alpha"}
+    # A requested slug with no matching candidate is surfaced, never silent.
+    assert scope.missing_pipelines == ["ghost"]
+
+
+def test_enumerate_rejects_malformed_id_from_driver():
+    cfg = bootstrap.resolve_config(_full_charter_cfg())
+
+    def _bad_driver(config):
+        return [EntityRecord(id="NOT A VALID ID", entity_type="x")]
+
+    with pytest.raises(Exception):
+        bootstrap.enumerate_candidates(cfg, _bad_driver)
