@@ -6,7 +6,7 @@
 ---
 charter: task-backends
 kind: behavioral
-status: implemented
+status: validated
 risk_level: medium
 milestone: v1
 revision: 2
@@ -29,6 +29,7 @@ source-manifest:
     - extensions/data-migration/engine/backends/tests/test_types.py
     - extensions/data-migration/engine/backends/types.py
   computed-at: "2026-06-03T19:52:15.790Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

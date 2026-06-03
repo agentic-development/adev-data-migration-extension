@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "task-1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "Specialize the data-engineering charter-template into a vendor-neutral migration template; explicit RED/GREEN checklist, single new file, mechanical pattern application against a direct parent reference."
+    },
+    {
+      "task_id": "task-2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "Specialize the parent spec-template adding a fixture-target slot; fully specified, one new file, low blast radius, straightforward template adaptation."
+    },
+    {
+      "task_id": "task-3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "reviewers.yaml must stamp severities (no DOMAIN_CONFIG_DEGRADED) and add a cross-spec-seam reviewer; correct id/severity_cap/dispatch shape against merge-reviewers contract warrants a RED-phase checkpoint."
+    },
+    {
+      "task_id": "task-4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "gates.yaml + verification.yaml mirror parent data-engineering configs; small, well-specified, two new files in one module, mechanical."
+    },
+    {
+      "task_id": "task-5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "gate-config.yaml + test-config.yaml mirror parent configs with migration-appropriate values; small, fully specified, low blast radius."
+    },
+    {
+      "task_id": "task-6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Test scaffold (conftest, recognized-files, yaml-schema) mirrors the engine test layout; clear acceptance criteria, four new test files in one module, minor composition."
+    },
+    {
+      "task_id": "task-7",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Finalize severity-stamping and vendor-neutral test bodies against the merge-reviewers rules; finalizes existing files, low blast radius, modest pattern combination."
+    },
+    {
+      "task_id": "task-8",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.4
+      },
+      "rationale": "Fixture-target round-trip emulates the installer (copy seven files + generate domain.yaml) then asserts adev domain resolve via subprocess; novel composition with skip-on-missing-CLI handling warrants a checkpoint."
+    }
+  ]
+}

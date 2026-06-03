@@ -6,13 +6,26 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-passed
+status: implemented
 risk_level: medium
 milestone: v1
 revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "5dfd65e"
+  files:
+    - extensions/data-migration/skills/migrate-bootstrap/SKILL.md
+    - extensions/data-migration/skills/migrate-bootstrap/__init__.py
+    - extensions/data-migration/skills/migrate-bootstrap/bootstrap.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/__init__.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/conftest.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/fixtures/__init__.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/fixtures/eval_charter_config.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/test_bootstrap.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/test_fixture_target.py
+  computed-at: "2026-06-03T23:23:41.507Z"
 ---
 
 ## Behavioral Contract

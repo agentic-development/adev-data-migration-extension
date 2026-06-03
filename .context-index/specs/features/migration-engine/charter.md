@@ -122,7 +122,7 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 | `phase_blocked` classifier | Blocked set with reason classification (dependency / external / validation) | must-have | v1 | implemented |
 | Dependency-edge derivation + readiness gate | Derive `depends_on` from declared upstreams; gate downstream readiness on upstream phase | must-have | v1 | implemented |
 | `phase_backlog` / critical-path | Remaining chain per entity; ordering input for `--optimize` | should-have | v1 | implemented |
-| Backend status projection | Project phase status + dependency edges through the `task-backends` interface | must-have | v1 | implemented |
+| Backend status projection | Project phase status + dependency edges through the `task-backends` interface | must-have | v1 | validated |
 | Macro-phase (`pipeline`) resolution | `next_action` resolves a `pipeline`-kind phase to its next adev sub-step (for resumable macro expansion by the orchestrator) | must-have | v1 | validated |
 | Path-safety guard | Reject `..`, absolute escapes, and unresolved symlinks on every contract/log/arg path | must-have | v1 | implemented |
 

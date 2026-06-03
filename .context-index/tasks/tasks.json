@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 18,
+  "seq": 20,
   "epics": [
     {
       "id": "epic-1",
@@ -73,6 +73,14 @@
       "planRef": ".context-index/specs/features/domain/data-migration-domain-profile.plan.md",
       "created": "2026-06-03T22:47:16.187Z",
       "updated": "2026-06-03T23:01:31.127Z"
+    },
+    {
+      "id": "epic-16",
+      "title": "Implementation Plan: migrate-bootstrap skill",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md",
+      "created": "2026-06-03T23:08:56.897Z",
+      "updated": "2026-06-03T23:24:15.581Z"
     }
   ],
   "issues": []

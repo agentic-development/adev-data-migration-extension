@@ -5,3 +5,27 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:51.843Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:51.895Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T17:55:51.955Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T23:05:16.038Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.343Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.346Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.347Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.347Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.347Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"6","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.347Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"7","status":"pending","notes":null,"ts":"2026-06-03T23:08:37.348Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T23:09:02.282Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T23:11:06.152Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"1","status":"in_progress","notes":null,"ts":"2026-06-03T23:12:56.696Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"1","status":"done","notes":"config resolution + registrar wiring; 7 tests","ts":"2026-06-03T23:15:04.105Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"2","status":"in_progress","notes":null,"ts":"2026-06-03T23:15:04.107Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"2","status":"done","notes":"enumerate + subset scoping; dropped_tail/missing_pipelines","ts":"2026-06-03T23:16:30.920Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"3","status":"in_progress","notes":null,"ts":"2026-06-03T23:16:30.923Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"3","status":"done","notes":"lineage partial-continue + dangling detection","ts":"2026-06-03T23:17:36.038Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"4","status":"in_progress","notes":null,"ts":"2026-06-03T23:17:36.040Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"4","status":"done","notes":"inventory write + idempotent register; graph-only short-circuit","ts":"2026-06-03T23:18:43.932Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"5","status":"in_progress","notes":null,"ts":"2026-06-03T23:18:43.934Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"5","status":"done","notes":"run_bootstrap orchestration + JSON summary + dry-run/graph-only gating","ts":"2026-06-03T23:19:53.280Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"6","status":"in_progress","notes":null,"ts":"2026-06-03T23:19:53.283Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"6","status":"done","notes":"fixture-target acceptance: 4 entities + 3 edges, idempotent","ts":"2026-06-03T23:21:31.675Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"7","status":"in_progress","notes":null,"ts":"2026-06-03T23:21:31.678Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-skills/migrate-bootstrap.plan.md","task_id":"7","status":"done","notes":"SKILL.md authored; structure tests green","ts":"2026-06-03T23:23:14.634Z"}

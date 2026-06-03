@@ -6,7 +6,7 @@
 ---
 charter: migration-engine
 kind: behavioral
-status: implemented
+status: validated
 risk_level: medium
 milestone: v1
 revision: 3
@@ -27,6 +27,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_probe_phase.py
     - extensions/data-migration/engine/tests/test_stamp.py
   computed-at: "2026-06-03T21:36:34.788Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

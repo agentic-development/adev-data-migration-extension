@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "Named error codes directly mirror existing phase_contract_errors.py; explicit error-code table in spec; single new file, mechanical."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "Normative log-format + malformed-line behaviors fully specified; reuses path_safety/phase_contract but composes JSONL read, last-transition resolution, and atomic O_APPEND in a new way."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Stamp behaviors + full error-case table specified; thin argparse CLI over Task 2 lib following the JSON-summary convention; single module, minor pattern variation."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Entity-filter isolation and skipped[] explicit in spec; read-only thin wrapper over the lifecycle_log library; near-mechanical, single module."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "cli probe, reached_when mapping, exit-code convention, shell=False (SEC-DR-1) and timeout all specified; subprocess exec with token substitution requires care but is well-bounded."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Numbered round-trip steps in spec; follows existing test_reference_contract.py fixture-target precedent; assembles the three CLIs over the reference contract, mechanical."
+    }
+  ]
+}

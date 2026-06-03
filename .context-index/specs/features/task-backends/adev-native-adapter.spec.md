@@ -6,7 +6,7 @@
 ---
 charter: task-backends
 kind: behavioral
-status: implemented
+status: validated
 risk_level: medium
 milestone: v1
 revision: 2
@@ -26,6 +26,7 @@ source-manifest:
     - extensions/data-migration/engine/backends/tests/test_conformance_adev_native.py
     - extensions/data-migration/engine/backends/tests/test_factory.py
   computed-at: "2026-06-03T20:19:42.082Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

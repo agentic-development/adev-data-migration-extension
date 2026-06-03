@@ -88,7 +88,7 @@ phase work itself**. Both are idempotent and resume from disk + backend state.
 
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
-| `migrate-bootstrap` skill | enumerate → lineage → inventory → register entities+edges; idempotent; subset scoping; handoff | must-have | v1 | review-passed |
+| `migrate-bootstrap` skill | enumerate → lineage → inventory → register entities+edges; idempotent; subset scoping; handoff | must-have | v1 | implemented |
 | `migrate-orchestrate` skill | readiness-frontier dispatch loop; record-by-re-read; project to backend; re-invoke | must-have | v1 | review-passed |
 | Driver-kind dispatch policy | `cli` direct; `skill`/`specialist` via subagent; `pipeline` macro-expand; `UNRESOLVED` hard-stop | must-have | v1 | review-passed |
 | Idempotency + resume/until/dry-run modes | resume from any phase; stop at a phase; read-only plan | must-have | v1 | review-passed |

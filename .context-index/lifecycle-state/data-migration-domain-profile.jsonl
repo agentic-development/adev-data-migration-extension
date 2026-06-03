@@ -33,3 +33,8 @@
 {"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-8","status":"in_progress","notes":null,"ts":"2026-06-03T22:58:30.675Z"}
 {"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-8","status":"done","notes":"fixture-target round-trip: live adev domain resolve -> data-migration","ts":"2026-06-03T23:00:27.302Z"}
 {"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T23:01:31.276Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T23:02:41.647Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha d28c2ab; 7 files git-tracked","ts":"2026-06-03T23:03:40.245Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"7 recognized files; reviewers stamp (blocker caps, seam codes); templates vendor-neutral; fixture-target renders","ts":"2026-06-03T23:03:40.315Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"vendor-neutral (P3); creds-by-name; no AI attribution; autonomous boundary (tests/profile)","ts":"2026-06-03T23:03:40.380Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T23:04:25.637Z"}

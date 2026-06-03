@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Config dataclass + resolver wrapping existing resolve_backend with named errors; backends package gives clear precedent, single new module, mechanical."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Enumerate dispatch via injected callable with stable sort and limit/pipelines subset; criteria 1-2 explicit, one file, mechanical partition."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Per-candidate lineage dispatch with partial-continue and set-diff dangling detection; criteria 3 and 5 explicit, single file, bookkeeping only."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Inventory + idempotent register following roles.py/fake.py registrar contract with graph-only short-circuit; criteria 4 and 7 explicit, single file."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Orchestration wiring plus JSON summary, exact handoff string, and untrusted-output sanitization; criteria 6 and 8 fully specified, single file."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Fixture-target acceptance: fake drivers must read the vendored legacy config + dbt SQL tree and map entity types; no sample, requires fixture discovery, so checkpoint mid-point."
+    },
+    {
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Author SKILL.md against fully-specified invocation modes/behaviors/error tables and constitution skill standard; structure test defined, single markdown file."
+    }
+  ]
+}
