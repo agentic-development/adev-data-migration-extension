@@ -24,9 +24,9 @@ gets `migrate-bootstrap` + `migrate-orchestrate` working against their own stack
 |--------|---------|---------|
 | `migration-engine` | Generic phase state-machine core + shared libs | [charter.md](./features/migration-engine/charter.md) |
 | `task-backends` | Task-backend interface + beads adapter + adev-native adapter | [charter.md](./features/task-backends/charter.md) |
-| `migration-skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) | _planned_ |
-| `domain` | Migration domain profile (templates, reviewers, gates) | _planned_ |
-| `extension-packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs | _planned_ |
+| `migration-skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) | [charter.md](./features/migration-skills/charter.md) |
+| `domain` | Migration domain profile (templates, reviewers, gates) | [charter.md](./features/domain/charter.md) |
+| `extension-packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs | [charter.md](./features/extension-packaging/charter.md) |
 
 ## Cross-cutting concerns
 
