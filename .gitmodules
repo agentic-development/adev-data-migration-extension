@@ -1,0 +1,3 @@
+[submodule "fixtures/adev-migrations-eval"]
+	path = fixtures/adev-migrations-eval
+	url = https://github.com/agentic-development/adev-migrations-eval
