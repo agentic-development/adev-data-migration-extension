@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "Successor computation has explicit behaviors, acceptance criteria, and worked examples; pure pattern over an ordered enum touching one new file plus its test; no boundary crossing."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 1
+      },
+      "rationale": "Driver resolution is a thin projection over the existing skill_by_phase loader with explicit None-on-unbound contract; two-file blast radius, no novelty, fully specified including the unresolved path."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "SEC-DR-1 is a normative block mirroring probe_phase._substitute verbatim with reusable charset regexes; adds INVALID_ENTITY_ID to lifecycle_errors plus next_action, single module, established pattern."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "macro_next has a fixed chain and explicit done/null behaviors with examples; the sub-event marker convention requires modest inference over iter_events, but the read-only resume logic is clear and single-file."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "CLI wiring composes already-built functions into the tagged-union emission; the exact JSON shape, exit-code map 0/2/3, and main/run split mirror get_phase and probe_phase; single-file, fully specified."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Behavioral/safety/idempotency tests over already-built behavior with a sibling harness (test_get_phase, test_probe_phase) to follow; single test file, mechanical coverage of enumerated criteria."
+    },
+    {
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Fixture-target test reuses the test_reference_contract REPO_ROOT/EXT_ROOT pattern against the shipped contract; one new test file, explicit expected driver/kind assertions, charter-mandated and well-precedented."
+    }
+  ]
+}

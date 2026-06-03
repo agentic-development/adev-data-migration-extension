@@ -13,3 +13,28 @@
 {"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"pipeline macro v1 re-review: macro_next seam coherent; delegation purity preserved; charters consistent.","ts":"2026-06-03T18:36:54.857Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"pipeline macro v1 re-review: macro_next seam coherent; delegation purity preserved; charters consistent.","ts":"2026-06-03T18:36:54.908Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T18:36:54.969Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T21:42:36.144Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.523Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.525Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.525Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.525Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.525Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"6","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.526Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"7","status":"pending","notes":null,"ts":"2026-06-03T21:46:28.526Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T21:46:46.513Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T21:48:34.819Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t1","status":"in_progress","notes":null,"ts":"2026-06-03T21:50:04.364Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t1","status":"done","notes":"next_phase successor computation","ts":"2026-06-03T21:51:25.894Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t2","status":"in_progress","notes":null,"ts":"2026-06-03T21:51:25.896Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t2","status":"done","notes":"resolve_driver from SKILL_BY_PHASE","ts":"2026-06-03T21:52:10.622Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t3","status":"in_progress","notes":null,"ts":"2026-06-03T21:52:10.624Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t3","status":"done","notes":"SEC-DR-1 token substitution + INVALID_ENTITY_ID","ts":"2026-06-03T21:53:22.079Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t4","status":"in_progress","notes":null,"ts":"2026-06-03T21:53:22.082Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t4","status":"done","notes":"compute_macro_next for pipeline drivers","ts":"2026-06-03T21:54:11.664Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t5","status":"in_progress","notes":null,"ts":"2026-06-03T21:54:11.667Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t5","status":"done","notes":"next_action CLI tagged-union 0/2/3","ts":"2026-06-03T21:56:07.965Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t6","status":"in_progress","notes":null,"ts":"2026-06-03T21:56:07.967Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t6","status":"done","notes":"variants + safety + idempotency coverage","ts":"2026-06-03T21:56:37.713Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t7","status":"in_progress","notes":null,"ts":"2026-06-03T21:56:37.715Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/driver-resolution.plan.md","task_id":"t7","status":"done","notes":"fixture-target over reference contract","ts":"2026-06-03T21:57:40.624Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T21:58:29.289Z"}

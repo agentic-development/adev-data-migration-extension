@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 10,
+  "seq": 12,
   "epics": [
     {
       "id": "epic-1",
@@ -41,6 +41,14 @@
       "planRef": ".context-index/specs/features/migration-engine/lifecycle-log-and-phase-reads.plan.md",
       "created": "2026-06-03T21:24:14.469Z",
       "updated": "2026-06-03T21:37:27.855Z"
+    },
+    {
+      "id": "epic-6",
+      "title": "Driver Resolution — next_action",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/migration-engine/driver-resolution.plan.md",
+      "created": "2026-06-03T21:46:35.132Z",
+      "updated": "2026-06-03T21:58:37.251Z"
     }
   ],
   "issues": []

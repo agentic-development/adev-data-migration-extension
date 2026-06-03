@@ -114,16 +114,16 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
 | Phase-contract loader & validator | Parse + validate `migration-phases.yaml` (entity types, ordered phases, probes, `SKILL_BY_PHASE`); fail fast naming the missing/invalid field | must-have | v1 | implemented |
-| `next_action` resolver | For an entity return `{current_phase, next_phase, driver, driver_kind, command}`; `UNRESOLVED` → exit 3 | must-have | v1 | review-passed |
-| `get_phase` reader | Entity-filtered current phase from the per-entity JSONL | must-have | v1 | implemented |
-| `probe_phase` runner | Execute a phase's declared source-of-truth probe; report reached / not-reached | must-have | v1 | implemented |
-| `stamp` writer | Append one phase-transition event (single writer); atomic append | must-have | v1 | implemented |
+| `next_action` resolver | For an entity return `{current_phase, next_phase, driver, driver_kind, command}`; `UNRESOLVED` → exit 3 | must-have | v1 | implemented |
+| `get_phase` reader | Entity-filtered current phase from the per-entity JSONL | must-have | v1 | validated |
+| `probe_phase` runner | Execute a phase's declared source-of-truth probe; report reached / not-reached | must-have | v1 | validated |
+| `stamp` writer | Append one phase-transition event (single writer); atomic append | must-have | v1 | validated |
 | `phase_ready` frontier | Cross-entity dispatchable frontier as structured JSON | must-have | v1 | review-passed |
 | `phase_blocked` classifier | Blocked set with reason classification (dependency / external / validation) | must-have | v1 | review-passed |
 | Dependency-edge derivation + readiness gate | Derive `depends_on` from declared upstreams; gate downstream readiness on upstream phase | must-have | v1 | review-passed |
 | `phase_backlog` / critical-path | Remaining chain per entity; ordering input for `--optimize` | should-have | v1 | review-passed |
 | Backend status projection | Project phase status + dependency edges through the `task-backends` interface | must-have | v1 | review-passed |
-| Macro-phase (`pipeline`) resolution | `next_action` resolves a `pipeline`-kind phase to its next adev sub-step (for resumable macro expansion by the orchestrator) | must-have | v1 | review-passed |
+| Macro-phase (`pipeline`) resolution | `next_action` resolves a `pipeline`-kind phase to its next adev sub-step (for resumable macro expansion by the orchestrator) | must-have | v1 | implemented |
 | Path-safety guard | Reject `..`, absolute escapes, and unresolved symlinks on every contract/log/arg path | must-have | v1 | implemented |
 
 ## Deferred Capabilities
