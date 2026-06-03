@@ -2,7 +2,7 @@
 status: approved
 kind: feature
 domain: software
-revision: 2
+revision: 3
 updated: 2026-06-03
 ---
 
@@ -34,7 +34,7 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 - **Cross-entity dependency model**: `depends_on` edges derived from declared upstreams, and the
   readiness gate that holds a downstream phase until its upstream reaches the required phase.
 - **Driver resolution semantics**: exactly one driver per `(entity_type, phase)` or `UNRESOLVED`
-  (a hard-stop); `driver_kind ∈ {cli, command, specialist, adev-skill, adev-pipeline, UNRESOLVED}`.
+  (a hard-stop); contract `driver.kind ∈ {cli, specialist, skill, pipeline}` (the runtime resolver may additionally return `UNRESOLVED`). The kinds are vendor-neutral — `skill` is "a subagent invokes a named skill/slash-command" and `pipeline` is "a macro phase expands into a chain of skills run as one unit"; the contract never names a specific framework.
 - **A reference `migration-phases.yaml` for the `adev-migrations-eval` fixture** (legacy →
   dbt+DuckDB) shipped as the canonical contract test case every engine CLI is exercised against
   (`fixtures/adev-migrations-eval`). It is a test artifact, not consumer-facing engine code.
@@ -116,7 +116,7 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 
 | Capability | Reason | Target Milestone | Depends On |
 |-----------|--------|------------------|------------|
-| Macro-phase (nested sub-pipeline) expansion | The `adev-pipeline` macro (e.g. a development band expanded into an adev sub-pipeline) adds significant complexity; prove the flat phase loop first | v2 | `next_action` resolver |
+| Macro-phase (nested sub-pipeline) expansion | The `pipeline` driver kind (a phase expanded into a nested sub-pipeline of skills run as one unit) adds significant complexity; prove the flat phase loop first | v2 | `next_action` resolver |
 | Live source-probe verification | Live connectivity checks (e.g. cloud filesystem listing) are project-specific driver concerns, not engine core | — (consumer driver) | — |
 | `--optimize` critical-path scheduler | Ordering within the concurrency cap is a refinement over the correct unordered frontier | v2 | `phase_backlog` / critical-path |
 

@@ -10,7 +10,7 @@ status: review-pending
 risk_level: medium
 milestone: v1
 revision: 1
-charter-revision: 2
+charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -41,7 +41,7 @@ entity_types:
           reached_when: exit_zero     # exit_zero | stdout_json_true
         driver:                       # REQUIRED — the (entity_type,phase) binding
           name: <driver_name>
-          kind: cli                   # cli | command | specialist | adev-skill | adev-pipeline
+          kind: cli                   # cli | specialist | skill | pipeline
           command: ["<argv>", "..."]  # argv with the same token substitution
 dependencies:                         # OPTIONAL — cross-entity readiness gating
   default_required_upstream_phase: <PHASE_NAME>   # phase an upstream must reach to unblock a downstream
@@ -101,7 +101,7 @@ Not applicable — this is a CLI/library capability with no UI.
 - **When** two phases within one entity type share a `name`, **then** load fails with `DUPLICATE_PHASE_NAME:<entity_type>:<name>` and exit 2.
 - **When** a phase `name` does not match `^[A-Z][A-Z0-9_]*$`, **then** load fails with `INVALID_PHASE_NAME:<entity_type>:<name>` and exit 2.
 - **When** a phase has no `driver`, **then** load fails with `MISSING_DRIVER:<entity_type>:<phase>` and exit 2.
-- **When** a phase's `driver.kind` is not one of `{cli, command, specialist, adev-skill, adev-pipeline}` (note: `UNRESOLVED` is not a legal contract value), **then** load fails with `INVALID_DRIVER_KIND:<entity_type>:<phase>:<kind>` and exit 2.
+- **When** a phase's `driver.kind` is not one of `{cli, specialist, skill, pipeline}` (note: `UNRESOLVED` is a runtime resolution outcome, not a legal contract value), **then** load fails with `INVALID_DRIVER_KIND:<entity_type>:<phase>:<kind>` and exit 2.
 - **When** a present `probe.kind` is not one of `{cli, none}`, or `probe.reached_when` is not one of `{exit_zero, stdout_json_true}`, **then** load fails with `INVALID_PROBE:<entity_type>:<phase>` and exit 2.
 - **When** `dependencies.default_required_upstream_phase` names a phase that exists in no entity type, **then** load fails with `UNKNOWN_GATE_PHASE:<phase>` and exit 2.
 - **When** any path argument (contract path, and any log/output path the guard is asked to screen) resolves outside the project root, contains a `..` component, or traverses a symlink that escapes the root, **then** the path-safety guard fails with `PATH_ESCAPE:<path>` and exit 2 **before** opening the file.
