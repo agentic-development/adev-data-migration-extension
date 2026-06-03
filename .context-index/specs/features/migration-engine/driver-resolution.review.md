@@ -1,11 +1,11 @@
 # Architecture Review: driver-resolution
 
-> **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES (rev 3)
-> **last-reviewed-revision:** 3
-> **file-sha:** cb26c3bc6afdcf093565626dc099f730f06341c38a180ce4d6f6d00b4f3ad59f
+> **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES (rev 4)
+> **last-reviewed-revision:** 4
+> **file-sha:** a7ebcf0d8caa8e6aca02ce9f25bf01c8043a9bbbbd5fdae9aab0883a3c31454f
 
 ## History
-- **rev 1:** BLOCK (SEC-DR-1 shell=False) → **rev 2:** PASS (folded normative shell=False, tagged union, token validation).
-- **rev 3 (pipeline macro pulled into v1), re-reviewed:** `next_action` now returns `macro_next` (next un-done step in `[spec-pipeline,plan,route,implement]`) for a `pipeline` phase, read from per-phase macro sub-events. structural PASS_WITH_NOTES, consistency PASS — macro_next seam coherent with migrate-orchestrate; delegation purity preserved.
+- **rev 1:** BLOCK (SEC-DR-1) → **rev 2:** PASS (shell=False, tagged union) → **rev 3:** PASS_WITH_NOTES (pipeline macro: `macro_next`).
+- **rev 4 (correction):** the macro chain's first step is the adev skill **`specify`** (`/adev:specify`), not the engagement-specific `spec-pipeline`. Fixed chain is `["specify","plan","route","implement"]`; sub-events `<phase>/specify` … `<phase>/implement`. Skill-name correction only — no change to the macro mechanism.
 
 **PASS_WITH_NOTES.** Ready for `/adev:build`.

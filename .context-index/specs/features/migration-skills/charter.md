@@ -2,7 +2,7 @@
 status: approved
 kind: feature
 domain: software
-revision: 3
+revision: 4
 updated: 2026-06-03
 ---
 
@@ -94,7 +94,7 @@ phase work itself**. Both are idempotent and resume from disk + backend state.
 | Idempotency + resume/until/dry-run modes | resume from any phase; stop at a phase; read-only plan | must-have | v1 | review-passed |
 | Parallel dispatch by dependency graph | advance independent units up to `--max-parallel` | should-have | v1 | review-passed |
 | Bootstrap→orchestrate handoff | verify seeded entities; print the exact handoff command | must-have | v1 | review-passed |
-| `pipeline` macro dispatch | Expand a `pipeline` phase into the adev sub-pipeline `/spec-pipeline → /adev:plan → /adev:route → /adev:implement`; one sub-step per turn; resumable; stamp the phase on completion | must-have | v1 | review-passed |
+| `pipeline` macro dispatch | Expand a `pipeline` phase into the adev sub-pipeline `/adev:specify → /adev:plan → /adev:route → /adev:implement`; one sub-step per turn; resumable; stamp the phase on completion | must-have | v1 | review-passed |
 
 ## Deferred Capabilities
 
