@@ -1,0 +1,30 @@
+# Migration domain reviewers.
+#
+# These reviewers are appended to the base reviewer set when a consumer project runs
+# /adev:review-specs under the `data-migration` domain. Each entry carries an explicit
+# `id` (the field that makes a reviewer STAMP rather than be skipped per
+# lib/domains/merge-reviewers.mjs) plus explicit dispatch / profile / severity_cap, so a
+# consumer never falls back to the degraded all-warning config (no DOMAIN_CONFIG_DEGRADED).
+#
+# Vendor-neutral: prompts reference migration concepts (phases, drivers, parity, seams),
+# never a specific source system, cloud, or target framework. Prompts are single-line
+# double-quoted scalars — the only string form adev's profile YAML parser accepts.
+
+merge_strategy: append
+
+reviewers:
+  - id: migration-contract-reviewer
+    name: "Migration Contract Reviewer"
+    dispatch: always
+    profile: reviewer-capable
+    context_pack: base
+    severity_cap: blocker
+    prompt: "Review this migration spec against the phase contract. Verify the spec's entity_type and phase exist in contracts/migration-phases.yaml and that the named driver resolves through SKILL_BY_PHASE (an unresolved driver must hard-stop, never fall back). Confirm the spec is idempotent (re-running a phase whose source-of-truth probe already holds is a no-op) and that blocked, excluded, or deferred entities are recorded rather than silently dropped. Confirm parity tolerances and output schema are fully specified, and that every credential is referenced by environment-variable name only, never an inlined token. Confirm the spec carries a Fixture-Target section binding it to the eval fixture."
+
+  - id: cross-spec-seam-reviewer
+    name: "Cross-Spec Seam Reviewer"
+    dispatch: always
+    profile: reviewer-capable
+    context_pack: base
+    severity_cap: blocker
+    prompt: "Review the seams BETWEEN specs in this migration set, not just the spec in isolation. For every interface a spec exposes or consumes, confirm the producing and consuming specs agree on its shape (fields, types, direction); flag any divergence as INTERFACE_SHAPE_MISMATCH. For every error code a spec declares, confirm it is not redefined with a different meaning in a sibling spec; flag any clash as ERROR_CODE_COLLISION. Confirm shelling out is done with shell=False (no shell-string interpolation) and that each contract is representable in the shared phase-contract schema. Seam defects are blockers: a mismatched interface or a colliding error code breaks the orchestrator's delegation chain at runtime."
