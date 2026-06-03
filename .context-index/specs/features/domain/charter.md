@@ -80,11 +80,11 @@ makes a fresh consumer project "speak migration" the moment the extension is ins
 
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
-| Migration charter template | `charter-template.md` for migration modules | must-have | v1 | — |
-| Migration spec template | `spec-template.md` for per-entity/per-phase specs, with a fixture-target slot | must-have | v1 | — |
-| Migration `reviewers.yaml` | reviewers incl. a cross-spec-seam checker (emitting e.g. `INTERFACE_SHAPE_MISMATCH`, `ERROR_CODE_COLLISION`); valid severity stamping (no consumer `DOMAIN_CONFIG_DEGRADED`) | must-have | v1 | — |
-| Quality gates + verification | `gates.yaml` + `verification.yaml` for migration outputs | must-have | v1 | — |
-| Gate/test config | `gate-config.yaml` + `test-config.yaml` (exclusions, permitted tools) | should-have | v1 | — |
+| Migration charter template | `charter-template.md` for migration modules | must-have | v1 | specified |
+| Migration spec template | `spec-template.md` for per-entity/per-phase specs, with a fixture-target slot | must-have | v1 | specified |
+| Migration `reviewers.yaml` | reviewers incl. a cross-spec-seam checker (emitting e.g. `INTERFACE_SHAPE_MISMATCH`, `ERROR_CODE_COLLISION`); valid severity stamping (no consumer `DOMAIN_CONFIG_DEGRADED`) | must-have | v1 | specified |
+| Quality gates + verification | `gates.yaml` + `verification.yaml` for migration outputs | must-have | v1 | specified |
+| Gate/test config | `gate-config.yaml` + `test-config.yaml` (exclusions, permitted tools) | should-have | v1 | specified |
 
 ## Deferred Capabilities
 
