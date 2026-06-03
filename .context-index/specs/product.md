@@ -23,7 +23,7 @@ gets `migrate-bootstrap` + `migrate-orchestrate` working against their own stack
 | Module | Purpose | Charter |
 |--------|---------|---------|
 | `migration-engine` | Generic phase state-machine core + shared libs | [charter.md](./features/migration-engine/charter.md) |
-| `task-backends` | Task-backend interface + beads adapter + adev-native adapter | _planned_ |
+| `task-backends` | Task-backend interface + beads adapter + adev-native adapter | [charter.md](./features/task-backends/charter.md) |
 | `migration-skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) | _planned_ |
 | `domain` | Migration domain profile (templates, reviewers, gates) | _planned_ |
 | `extension-packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs | _planned_ |
