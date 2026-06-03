@@ -213,3 +213,87 @@ def test_list_entities_excludes_non_migration_issues():
 
         ids = {rec.id for rec in be.list_entities()}
         assert ids == {"model:stg_orders"}
+
+
+# ---------------------------------------------------------------------------
+# Task 4: StatusSink over the board (upsert_status / set_blocked_reason / sync_edges)
+# ---------------------------------------------------------------------------
+
+
+@_needs_board
+def test_upsert_status_sets_phase_and_state_idempotently():
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+        be.upsert_status("model:stg_orders", "translate", "done")
+        be.upsert_status("model:stg_orders", "translate", "done")  # idempotent re-call
+
+        rec = {r.id: r for r in be.list_entities()}["model:stg_orders"]
+        assert rec.phase_status == "translate"
+        assert rec.state == "done"
+
+
+@_needs_board
+def test_upsert_status_rejects_state_outside_enum():
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import INVALID_STATE
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+        with pytest.raises(BackendError) as exc:
+            be.upsert_status("model:stg_orders", "translate", "bogus")
+        assert exc.value.code == INVALID_STATE
+        assert exc.value.exit_code == 2
+
+
+@_needs_board
+def test_set_blocked_reason_sets_field_and_rejects_non_enumerated():
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import INVALID_STATE
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+        be.upsert_status("model:stg_orders", "translate", "blocked")
+        be.set_blocked_reason("model:stg_orders", "upstream-not-ready")
+
+        rec = {r.id: r for r in be.list_entities()}["model:stg_orders"]
+        assert rec.blocked_reason == "upstream-not-ready"
+
+        # A non-enumerated reason raises the single canonical INVALID_STATE
+        # code (NOT a separate INVALID_REASON).
+        with pytest.raises(BackendError) as exc:
+            be.set_blocked_reason("model:stg_orders", "not-a-reason")
+        assert exc.value.code == INVALID_STATE
+        assert exc.value.exit_code == 2
+
+
+@_needs_board
+def test_sync_edges_converges_add_missing_remove_stale():
+    from .. import AdevNativeBackend
+    from ..types import DependencyEdge, EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities([
+            EntityRecord(id="model:order_summary", entity_type="model"),
+            EntityRecord(id="model:stg_orders", entity_type="model"),
+            EntityRecord(id="model:stg_customers", entity_type="model"),
+            EntityRecord(id="model:stg_products", entity_type="model"),
+        ])
+        e1 = DependencyEdge(from_="model:order_summary", to="model:stg_orders")
+        e2 = DependencyEdge(from_="model:order_summary", to="model:stg_customers")
+        e3 = DependencyEdge(from_="model:order_summary", to="model:stg_products")
+        be.create_edges([e1, e2])
+        be.sync_edges([e1, e3])  # e2 removed (stale), e3 added (missing)
+
+        rec = {r.id: r for r in be.list_entities()}["model:order_summary"]
+        assert set(rec.upstreams) == {"model:stg_orders", "model:stg_products"}
+        # No duplicate links.
+        assert len(rec.upstreams) == 2

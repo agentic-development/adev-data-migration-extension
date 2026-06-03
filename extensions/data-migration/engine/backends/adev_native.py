@@ -35,13 +35,25 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
-from .errors import BackendError
+from .errors import INVALID_STATE, BackendError
 from .roles import EdgeResult, RegisterResult
 from .types import (
+    BlockedReason,
     DependencyEdge,
     EntityRecord,
+    PhaseState,
     validate_entity_id,
 )
+
+_VALID_STATES = {s.value for s in PhaseState}
+_VALID_REASONS = {r.value for r in BlockedReason}
+
+# Projection tokens packed into the issue's notes field (a surviving free-text
+# field — the board drops unknown keys). Format: "phase:<P> phase-state:<S>
+# blocked-reason:<C>"; absent tokens mean the projection field is unset.
+_PHASE_TOKEN = "phase:"
+_STATE_TOKEN = "phase-state:"
+_REASON_TOKEN = "blocked-reason:"
 
 # The bridge lives beside this module.
 _BRIDGE = Path(__file__).resolve().parent / "adev_board_bridge.mjs"
@@ -131,6 +143,48 @@ class AdevNativeBackend:
                 index[title] = issue
         return index
 
+    @staticmethod
+    def _parse_notes(notes: object) -> Dict[str, Optional[str]]:
+        """Parse the phase/state/blocked-reason projection tokens from notes."""
+
+        text = notes if isinstance(notes, str) else ""
+        fields: Dict[str, Optional[str]] = {
+            "phase_status": None,
+            "state": None,
+            "blocked_reason": None,
+        }
+        for tok in text.split():
+            if tok.startswith(_PHASE_TOKEN):
+                fields["phase_status"] = tok[len(_PHASE_TOKEN):] or None
+            elif tok.startswith(_STATE_TOKEN):
+                fields["state"] = tok[len(_STATE_TOKEN):] or None
+            elif tok.startswith(_REASON_TOKEN):
+                fields["blocked_reason"] = tok[len(_REASON_TOKEN):] or None
+        return fields
+
+    @staticmethod
+    def _render_notes(
+        phase: Optional[str], state: Optional[str], reason: Optional[str]
+    ) -> str:
+        """Render the projection tokens back into a notes string."""
+
+        parts: List[str] = []
+        if phase is not None:
+            parts.append(f"{_PHASE_TOKEN}{phase}")
+        if state is not None:
+            parts.append(f"{_STATE_TOKEN}{state}")
+        if reason is not None:
+            parts.append(f"{_REASON_TOKEN}{reason}")
+        return " ".join(parts)
+
+    def _require_issue(self, entity_id: str, index: Dict[str, dict]) -> dict:
+        """Return the keyed issue for ``entity_id`` or raise ``INVALID_STATE``."""
+
+        issue = index.get(entity_id)
+        if issue is None:
+            raise BackendError(INVALID_STATE, f"unknown entity {entity_id}")
+        return issue
+
     def _ensure_issue(self, entity_id: str, index: Dict[str, dict]) -> dict:
         """Return the keyed issue for ``entity_id``, creating it if absent.
 
@@ -178,8 +232,16 @@ class AdevNativeBackend:
                 for dep in (issue.get("dependencies") or [])
                 if dep in id_to_key
             ]
+            proj = self._parse_notes(issue.get("notes"))
             records.append(
-                EntityRecord(id=key, entity_type=entity_type, upstreams=upstreams)
+                EntityRecord(
+                    id=key,
+                    entity_type=entity_type,
+                    upstreams=upstreams,
+                    phase_status=proj["phase_status"],
+                    state=proj["state"],
+                    blocked_reason=proj["blocked_reason"],
+                )
             )
         return records
 
@@ -230,3 +292,88 @@ class AdevNativeBackend:
                 down["dependencies"].append(up.get("id"))
             result.created.append(edge)
         return result
+
+    # -- StatusSink --------------------------------------------------------
+
+    def upsert_status(self, entity_id: str, phase: str, state: str) -> None:
+        """Set the issue's phase/phase-state tokens; idempotent on unchanged values.
+
+        Rejects a state outside ``PhaseState`` with ``INVALID_STATE``. When the
+        state leaves ``blocked``, any stale ``blocked-reason`` is cleared.
+        """
+
+        validate_entity_id(entity_id)
+        if state not in _VALID_STATES:
+            raise BackendError(INVALID_STATE, state)
+
+        index = self._issue_index()
+        issue = self._require_issue(entity_id, index)
+        current = self._parse_notes(issue.get("notes"))
+        # Clear a stale blocked_reason when leaving the blocked state.
+        new_reason = (
+            current["blocked_reason"] if state == PhaseState.BLOCKED.value else None
+        )
+        if (
+            current["phase_status"] == phase
+            and current["state"] == state
+            and current["blocked_reason"] == new_reason
+        ):
+            return  # idempotent no-op — no board write, no churn.
+        notes = self._render_notes(phase, state, new_reason)
+        self._bridge("update", {"id": issue.get("id"), "changes": {"notes": notes}})
+
+    def set_blocked_reason(self, entity_id: str, reason: str) -> None:
+        """Set the ``blocked-reason`` token; non-enumerated reason -> ``INVALID_STATE``.
+
+        There is no separate ``INVALID_REASON`` code — a reason outside
+        ``BlockedReason`` surfaces the single canonical ``INVALID_STATE``.
+        """
+
+        validate_entity_id(entity_id)
+        if reason not in _VALID_REASONS:
+            raise BackendError(INVALID_STATE, reason)
+
+        index = self._issue_index()
+        issue = self._require_issue(entity_id, index)
+        current = self._parse_notes(issue.get("notes"))
+        if current["blocked_reason"] == reason:
+            return  # idempotent no-op.
+        notes = self._render_notes(current["phase_status"], current["state"], reason)
+        self._bridge("update", {"id": issue.get("id"), "changes": {"notes": notes}})
+
+    def sync_edges(self, edges: Iterable[DependencyEdge]) -> None:
+        """Converge each downstream issue's dependency links to exactly ``edges``.
+
+        Adds missing links and removes stale ones (not additive-only); no
+        duplicate links. Endpoints are auto-created if absent (mirrors the fake).
+        """
+
+        target = list(edges)
+        for edge in target:
+            validate_entity_id(edge.from_)
+            validate_entity_id(edge.to)
+
+        index = self._issue_index()
+        # Group the target upstream-set per downstream entity.
+        wanted: Dict[str, set] = {}
+        for edge in target:
+            self._ensure_issue(edge.from_, index)
+            self._ensure_issue(edge.to, index)
+            wanted.setdefault(edge.from_, set()).add(edge.to)
+
+        # For every migration-keyed downstream issue, converge its dependency
+        # list to the wanted upstream board-ids (empty set removes all links).
+        key_to_bid = {
+            key: issue.get("id") for key, issue in index.items()
+        }
+        for key, issue in index.items():
+            want_keys = wanted.get(key, set())
+            want_bids = {key_to_bid[k] for k in want_keys if k in key_to_bid}
+            have_bids = set(issue.get("dependencies") or [])
+            if want_bids == have_bids:
+                continue  # already converged — no churn.
+            self._bridge(
+                "update",
+                {"id": issue.get("id"), "changes": {"dependencies": sorted(want_bids)}},
+            )
+            issue["dependencies"] = sorted(want_bids)
