@@ -59,3 +59,29 @@ def test_verification_yaml_shape():
     assert isinstance(data["trigger_patterns"], list) and data["trigger_patterns"], (
         "verification.yaml trigger_patterns must be a non-empty list"
     )
+
+
+# ── Task 5: gate-config.yaml + test-config.yaml ────────────────────────────
+
+
+def test_gate_config_yaml_shape():
+    data = _load("gate-config.yaml")
+    assert isinstance(data, dict), "gate-config.yaml must be a mapping"
+    for field in ["file_exclusions", "bash_passthrough"]:
+        assert isinstance(data.get(field), list) and data[field], (
+            f"gate-config.yaml {field!r} must be a non-empty list"
+        )
+
+
+def test_test_config_yaml_shape():
+    data = _load("test-config.yaml")
+    assert isinstance(data, dict), "test-config.yaml must be a mapping"
+    assert isinstance(data.get("permitted_tools"), list) and data["permitted_tools"], (
+        "test-config.yaml permitted_tools must be a non-empty list"
+    )
+    assert isinstance(data.get("max_test_file_size"), int) and data["max_test_file_size"] > 0, (
+        "test-config.yaml max_test_file_size must be a positive integer"
+    )
+    assert isinstance(data.get("skip_patterns"), list) and data["skip_patterns"], (
+        "test-config.yaml skip_patterns must be a non-empty list"
+    )
