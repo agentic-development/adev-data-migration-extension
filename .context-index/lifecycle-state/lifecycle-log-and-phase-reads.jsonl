@@ -5,3 +5,7 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"probe needs timeout bound; bound evidence size/printability; state local-fs trust boundary.","ts":"2026-06-03T14:59:10.599Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"document slug-collision file-sharing; phase-existence delegated to loader.","ts":"2026-06-03T14:59:10.663Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T14:59:10.751Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev3 convention deltas: exit-code 0/1/2/3 coherent (not-probeable=unresolved=3); tolerated-fault output well-formed; no regressions.","ts":"2026-06-03T16:14:46.590Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev3: skipped[] lists line numbers not content; ids still bounded; not-probeable=exit3 is status-only. No new surface.","ts":"2026-06-03T16:14:46.639Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev3: exit-code space + tolerated-fault keys consistent across all 5 specs; no collisions.","ts":"2026-06-03T16:14:46.683Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T16:14:46.746Z"}

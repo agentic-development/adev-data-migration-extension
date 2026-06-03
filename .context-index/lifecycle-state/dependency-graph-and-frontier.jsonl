@@ -9,3 +9,7 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: shell=False normative + propagated; charset/length/entity-cap/cycle bounds satisfied; no regressions.","ts":"2026-06-03T15:58:31.178Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: per-edge override removed; *_UNAVAILABLE aligned; naming/edge/status seams consistent; no code collisions.","ts":"2026-06-03T15:58:31.246Z"}
 {"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T15:58:31.337Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev3 convention deltas: exit-code 0/1/2/3 coherent (not-probeable=unresolved=3); tolerated-fault output well-formed; no regressions.","ts":"2026-06-03T16:14:46.824Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev3: skipped[] lists line numbers not content; ids still bounded; not-probeable=exit3 is status-only. No new surface.","ts":"2026-06-03T16:14:46.871Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev3: exit-code space + tolerated-fault keys consistent across all 5 specs; no collisions.","ts":"2026-06-03T16:14:46.919Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T16:14:46.981Z"}

@@ -1,8 +1,8 @@
 # Architecture Review: dependency-graph-and-frontier
 
 > **Date:** 2026-06-03 · **Verdict:** PASS (rev 2 re-review)
-> **last-reviewed-revision:** 2
-> **file-sha:** d34824ede6ae7b35d9cdf8f22b7cbc84dac94fc8818a9a3a51273cac649877d4
+> **last-reviewed-revision:** 3
+> **file-sha:** f19fc29acc0e45b1ed68e1e6f16d8fd328c34c4a00752df855d6a2112d5707c3
 
 ## History
 - **rev 1:** BLOCK — SA-5/CON-6 (`required_upstream_phase` "overridable per edge" unrepresentable in contract/EntitySource); CON-4 (`*_UNAVAILABLE` error-name asymmetry).
