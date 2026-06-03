@@ -6,7 +6,7 @@
 ---
 charter: migration-engine
 kind: behavioral
-status: review-passed
+status: implemented
 risk_level: medium
 milestone: v1
 revision: 2
@@ -14,6 +14,15 @@ charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
 depends-on: [task-backends interface]
+source-manifest:
+  sha: "0f3de65"
+  files:
+    - extensions/data-migration/engine/backend_projection.py
+    - extensions/data-migration/engine/project_status.py
+    - extensions/data-migration/engine/tests/test_backend_projection.py
+    - extensions/data-migration/engine/tests/test_project_status_cli.py
+    - extensions/data-migration/engine/tests/test_projection_fixture_target.py
+  computed-at: "2026-06-03T22:38:51.766Z"
 ---
 
 ## Behavioral Contract

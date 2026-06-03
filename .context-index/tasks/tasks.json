@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 14,
+  "seq": 16,
   "epics": [
     {
       "id": "epic-1",
@@ -57,6 +57,14 @@
       "planRef": ".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md",
       "created": "2026-06-03T22:07:14.865674Z",
       "updated": "2026-06-03T22:20:18.535Z"
+    },
+    {
+      "id": "epic-14",
+      "title": "Backend Status Projection — project phase status + depends_on edges via StatusSink",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/migration-engine/backend-status-projection.plan.md",
+      "created": "2026-06-03T22:26:49.876Z",
+      "updated": "2026-06-03T22:39:17.899Z"
     }
   ],
   "issues": []

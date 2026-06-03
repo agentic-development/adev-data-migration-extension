@@ -19,3 +19,8 @@
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"done","notes":"Edge convergence via sync_edges (topology only); 2 edge tests green","ts":"2026-06-03T22:34:20.605Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"in_progress","notes":null,"ts":"2026-06-03T22:34:20.607Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"done","notes":"Idempotent project(): no-op on unchanged; selective per-entity mutation; 2 tests green","ts":"2026-06-03T22:34:36.493Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"4","status":"in_progress","notes":null,"ts":"2026-06-03T22:34:43.476Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"4","status":"done","notes":"project_status CLI: argv + --dry-run + JSON summary + error mapping; 7 tests green","ts":"2026-06-03T22:37:43.582Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"5","status":"in_progress","notes":null,"ts":"2026-06-03T22:37:43.585Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"5","status":"done","notes":"Fixture-target projection over eval set; concrete calls + re-run no-op; 4 tests green","ts":"2026-06-03T22:38:41.943Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T22:39:22.094Z"}
