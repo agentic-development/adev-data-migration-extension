@@ -532,3 +532,76 @@ def test_run_bootstrap_sanitizes_control_chars_in_entity_strings():
     for item in summary["dangling_upstreams"]:
         assert item == item.strip()
         assert all(ord(ch) >= 32 for ch in item)
+
+
+# --------------------------------------------------------------------------
+# Task 7: SKILL.md structure
+# --------------------------------------------------------------------------
+
+
+def _read_skill_md():
+    from pathlib import Path
+
+    skill_md = Path(__file__).resolve().parents[1] / "SKILL.md"
+    return skill_md.read_text(encoding="utf-8")
+
+
+def _parse_frontmatter(text):
+    import yaml
+
+    assert text.startswith("---"), "SKILL.md must open with YAML frontmatter"
+    _, fm, _body = text.split("---", 2)
+    return yaml.safe_load(fm)
+
+
+def test_skill_md_frontmatter():
+    text = _read_skill_md()
+    fm = _parse_frontmatter(text)
+    assert fm.get("name") == "migrate-bootstrap"
+    assert isinstance(fm.get("description"), str) and fm["description"].strip()
+
+
+def test_skill_md_has_announce_and_required_sections():
+    text = _read_skill_md()
+    lower = text.lower()
+    # Announce-at-start line (the skill announces itself when invoked).
+    assert "announce" in lower
+    # Required sections per the constitution Skills standard.
+    assert "invocation modes" in lower
+    assert "idempotency" in lower
+    assert "--dry-run" in text  # exact flag, case-sensitive
+
+
+def test_skill_md_lists_all_six_invocation_modes():
+    text = _read_skill_md()
+    for mode in (
+        "--charter",
+        "--limit",
+        "--pipelines",
+        "--dry-run",
+        "--graph-only",
+        "--refresh-graph",
+    ):
+        assert mode in text, f"missing invocation mode: {mode}"
+
+
+def test_skill_md_documents_error_codes():
+    text = _read_skill_md()
+    for code in (
+        "CONFIG_INCOMPLETE",
+        "NO_ENTITIES",
+        "ENTITY_REGISTRAR_UNAVAILABLE",
+        "PATH_ESCAPE",
+    ):
+        assert code in text, f"missing error code: {code}"
+
+
+def test_skill_md_has_handoff_and_no_inlined_credentials():
+    text = _read_skill_md()
+    # Exact orchestrate handoff is documented.
+    assert "/migrate-orchestrate --charter" in text
+    # Credentials by name only: no inlined token/cookie/bearer literal.
+    lowered = text.lower()
+    assert "bearer " not in lowered
+    assert "authorization:" not in lowered
+    assert "password=" not in lowered
