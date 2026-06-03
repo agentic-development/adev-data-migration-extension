@@ -13,6 +13,7 @@ rather than reaching into submodules. Re-exports are added as each task lands.
 from __future__ import annotations
 
 from .adev_native import AdevNativeBackend
+from .beads import BeadsBackend
 from .conformance import run_conformance
 from .errors import (
     BACKEND_PROJECTION_ERROR,
@@ -64,6 +65,7 @@ __all__ = [
     # adapters
     "FakeBackend",
     "AdevNativeBackend",
+    "BeadsBackend",
     # factory
     "resolve_backend",
     "BackendConfig",

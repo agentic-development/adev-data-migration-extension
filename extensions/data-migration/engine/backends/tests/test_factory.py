@@ -28,11 +28,14 @@ def test_missing_backend_key_raises_unknown_backend():
     assert excinfo.value.code == errors.UNKNOWN_BACKEND
 
 
-def test_deferred_beads_recognized_not_unknown():
-    # beads is a valid registry key; resolution raises NotImplementedError until
-    # that adapter lands, but MUST NOT be UNKNOWN_BACKEND.
-    with pytest.raises(NotImplementedError):
-        resolve_backend({"backend": "beads"})
+def test_beads_resolves_to_real_adapter():
+    # beads is no longer deferred — it resolves to a real adapter (the default
+    # real-br invoker), and is never UNKNOWN_BACKEND nor NotImplementedError.
+    from backends.beads import BeadsBackend
+
+    adapter = resolve_backend({"backend": "beads"})
+    assert isinstance(adapter, BeadsBackend)
+    assert isinstance(adapter, BackendAdapter)
 
 
 def test_adev_native_resolves_to_real_adapter(tmp_path):

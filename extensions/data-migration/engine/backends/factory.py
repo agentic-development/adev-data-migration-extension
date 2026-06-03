@@ -1,10 +1,8 @@
 """``resolve_backend(config)`` — resolve a ``BackendConfig`` to a backend adapter.
 
-The factory maps a backend name to its adapter constructor. ``fake`` is built
-here; ``adev-native`` and ``beads`` are recognized registry keys whose adapters
-land in sibling specs — resolving them today raises ``NotImplementedError`` (they
-are valid names, NOT ``UNKNOWN_BACKEND``). An unrecognized name fails fast with
-``UNKNOWN_BACKEND:<name>`` (exit 2).
+The factory maps a backend name to its adapter constructor. ``fake``,
+``adev-native``, and ``beads`` all resolve to real adapters. An unrecognized
+name fails fast with ``UNKNOWN_BACKEND:<name>`` (exit 2).
 """
 
 from __future__ import annotations
@@ -17,6 +15,7 @@ except ImportError:  # pragma: no cover - 3.11+ guaranteed by the constitution
     from typing_extensions import TypedDict  # type: ignore
 
 from .adev_native import AdevNativeBackend
+from .beads import BeadsBackend
 from .errors import UNKNOWN_BACKEND, BackendError
 from .fake import FakeBackend
 from .roles import BackendAdapter
@@ -37,18 +36,9 @@ class BackendConfig(TypedDict, total=False):
     project_root: str
 
 
-def _deferred(name: str) -> Callable[[Mapping[str, Any]], BackendAdapter]:
-    def _factory(_config: Mapping[str, Any]) -> BackendAdapter:
-        raise NotImplementedError(
-            f"backend '{name}' adapter is not implemented yet (lands in a sibling spec)"
-        )
-
-    return _factory
-
-
-# Registry: backend name -> adapter constructor. Recognized names that are not
-# yet implemented map to a deferred factory so they resolve as "known but not
-# ready", never as UNKNOWN_BACKEND.
+# Registry: backend name -> adapter constructor. Every recognized backend now
+# resolves to a real adapter; an unrecognized name fails fast with
+# UNKNOWN_BACKEND (never NotImplementedError).
 def _make_adev_native(config: Mapping[str, Any]) -> BackendAdapter:
     """Build an ``AdevNativeBackend`` from config.
 
@@ -66,10 +56,23 @@ def _make_adev_native(config: Mapping[str, Any]) -> BackendAdapter:
     return AdevNativeBackend(project_root=str(project_root))
 
 
+def _make_beads(config: Mapping[str, Any]) -> BackendAdapter:
+    """Build a ``BeadsBackend`` from config.
+
+    ``br`` is an optional external CLI; the adapter defaults to the real
+    ``br``-backed invoker. Tests pass an injected fake via the ``invoker`` config
+    key. Any beads remote/auth connection settings are referenced by env-var
+    NAME only (credentials by name only) — never inlined here.
+    """
+
+    invoker = config.get("invoker") if isinstance(config, Mapping) else None
+    return BeadsBackend(invoker=invoker)
+
+
 _REGISTRY: Dict[str, Callable[[Mapping[str, Any]], BackendAdapter]] = {
     "fake": lambda _config: FakeBackend(),
     "adev-native": _make_adev_native,
-    "beads": _deferred("beads"),
+    "beads": _make_beads,
 }
 
 
