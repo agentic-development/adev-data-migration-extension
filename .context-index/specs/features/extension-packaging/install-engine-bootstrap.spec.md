@@ -6,10 +6,10 @@
 ---
 charter: extension-packaging
 kind: action
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -75,3 +75,4 @@ contract. This spec also covers the **install / bootstrap / extension-points doc
 | Target path escapes consumer root | Reject before copy | `PATH_ESCAPE` (non-zero) |
 | Engine source missing in extension tree | Fail fast | `ENGINE_SOURCE_MISSING` (non-zero) |
 | Consumer `.context-index/` absent | Fail fast (run `adev:init` / install first) | `NO_CONTEXT_INDEX` (non-zero) |
+| Missing/empty consumer-root argument | Reject before path resolution | `MISSING_ARG` (non-zero) |

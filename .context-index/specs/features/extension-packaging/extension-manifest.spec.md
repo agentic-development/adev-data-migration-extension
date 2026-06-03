@@ -6,10 +6,10 @@
 ---
 charter: extension-packaging
 kind: artifact
-status: review-pending
+status: review-passed
 risk_level: low
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -49,6 +49,7 @@ schema.
 - [ ] The engine is **not** present in any `provides.*` block (it is delivered by `bin/install-engine.sh`) — verified by inspection/test.
 - [ ] `adev extension install <local-path>` of this manifest succeeds and merges skills + domain + governance + samples without error or warning.
 - [ ] `installed_extensions` is stamped in the consumer's `manifest.yaml` after install.
+- [ ] The wired `provides.governance` entries are **read-only reviewers / quality-gates** (no side-effecting shell/network commands) — documented so install does not expand a consumer's attack surface.
 - [ ] **Fixture-target (charter contract):** installing this manifest into the `adev-migrations-eval` fixture merges the two skills + the `data-migration` domain profile + governance, leaving the fixture's `.context-index/` correctly wired.
 - [ ] All quality gates pass; no constitutional violations.
 

@@ -6,10 +6,10 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -92,6 +92,7 @@ set-level work only; the deep per-phase work belongs to `migrate-orchestrate`. I
 - The backend holds one registered entity per carried candidate + the resolved `depends_on` edges; inventory/topology on disk matches.
 - Re-running with the same inputs is idempotent (no duplicate entities/edges, no churn).
 - On failure, exactly one named error; partial-continue faults are surfaced in the summary, never silent.
+- Entity-derived strings in the JSON summary (`dropped_tail[]`, `lineage_failed[]`, `dangling_upstreams[]`) are **untrusted output** — bounded/printable; downstream consumers must not evaluate them as code/commands.
 
 ## Error Cases
 
@@ -101,5 +102,5 @@ set-level work only; the deep per-phase work belongs to `migrate-orchestrate`. I
 | Enumerate returns zero | Stop, echo what was searched | `NO_ENTITIES` (exit 2) |
 | Lineage driver fails for a candidate | Record + continue | (`lineage_failed[]`, exit 0) |
 | Declared upstream not registered | Record + continue | (`dangling_upstreams[]`, exit 0) |
-| `EntityRegistrar` unavailable | Fail fast | `STATUS_SINK_UNAVAILABLE` (exit 2) |
+| `EntityRegistrar` unavailable | Fail fast | `ENTITY_REGISTRAR_UNAVAILABLE` (exit 2) |
 | Driver dispatch path escapes project root | Reject before dispatch | `PATH_ESCAPE` (exit 2) |

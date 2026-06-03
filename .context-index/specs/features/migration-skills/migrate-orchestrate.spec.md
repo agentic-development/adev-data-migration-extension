@@ -6,10 +6,10 @@
 ---
 charter: migration-skills
 kind: skill
-status: review-pending
+status: review-passed
 risk_level: high
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -66,6 +66,7 @@ state. It dispatches independent units in parallel by the dependency graph.
 - [ ] `next_action` `UNRESOLVED` → **hard-stop** `DRIVER_NOT_FOUND` for that entity; never a fabricated fallback driver.
 - [ ] The result is recorded by **re-reading** `get_phase`/`probe_phase` — never the subagent's `done` claim; a `STAMP_MISSING` (subagent claims done but state didn't advance) is re-dispatched once then marked blocked.
 - [ ] Dispatch prompts reference credentials by **env-var name** only; every path passed to a subagent is validated within the project root (reject `..`/escapes) before dispatch.
+- [ ] **Entity-derived values** (entity id, phase name, driver path) embedded in a subagent dispatch prompt are **sanitized/escaped** before interpolation — no raw source-derived string is interpolated verbatim (prevents prompt injection from a malicious/corrupt source entity name).
 - [ ] Phase status + edges are projected to the backend (`StatusSink`) each turn.
 - [ ] Independent units dispatch in parallel up to `--max-parallel`, gated by the dependency graph.
 - [ ] The loop re-invokes `--resume` only while progress is made and the frontier is non-empty; when zero entities advance and all remaining are blocked, it **stops** with the blocked report (no infinite loop).
@@ -101,7 +102,7 @@ state. It dispatches independent units in parallel by the dependency graph.
 
 | Condition | Expected Behavior | Error Code / State |
 |-----------|-------------------|--------------------|
-| `next_action` `unresolved` | Hard-stop that entity | `DRIVER_NOT_FOUND` |
+| `next_action` `unresolved` | Hard-stop that entity | `DRIVER_NOT_FOUND` (exit 2) |
 | Empty frontier for a charter that should have entities | Stop; direct to `/migrate-bootstrap` | (reported) |
 | Subagent claims done but state didn't advance | Re-dispatch once, then block | `STAMP_MISSING` |
 | All remaining entities blocked | Stop with blocked report | (no resume loop) |
