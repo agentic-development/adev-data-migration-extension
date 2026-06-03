@@ -1,8 +1,8 @@
 ---
-status: draft
+status: approved
 kind: feature
 domain: software
-revision: 1
+revision: 2
 updated: 2026-06-03
 ---
 
