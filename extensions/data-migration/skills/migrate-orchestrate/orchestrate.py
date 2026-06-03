@@ -31,9 +31,33 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, List, Mapping, Optional, Sequence, Set, Tuple
 
+# Named hard-stop / outcome sentinels (constitution Principle 6: fail visibly
+# with one named code; the string value equals the identifier so the rendered
+# form is stable and greppable, matching the engine ``lifecycle_errors``
+# convention).
+DRIVER_NOT_FOUND = "DRIVER_NOT_FOUND"
+STAMP_MISSING = "STAMP_MISSING"
+PATH_ESCAPE = "PATH_ESCAPE"
+
+# IMPLEMENTATION RECONCILIATION (engine is the source of truth): the spec error
+# table lists the unresolved-driver hard-stop as exit 2, but the already-built,
+# validated engine ``next_action.py`` uses ``EXIT_UNRESOLVED = 3`` as its
+# authoritative unresolved-driver hard-stop code. The orchestrate helper aligns
+# to the engine's exit 3 (the engine is NOT changed).
+EXIT_UNRESOLVED = 3
+
 __all__ = [
     "DispatchUnit",
     "compute_dispatch_set",
+    "DRIVER_NOT_FOUND",
+    "STAMP_MISSING",
+    "PATH_ESCAPE",
+    "EXIT_UNRESOLVED",
+    "should_skip_for_probe",
+    "ReconcileResult",
+    "reconcile_after_dispatch",
+    "NextActionClass",
+    "classify_next_action",
 ]
 
 
@@ -122,3 +146,155 @@ def compute_dispatch_set(
         out.append(DispatchUnit(entity=entity, next_phase=next_phase))
 
     return out
+
+
+# --------------------------------------------------------------------------
+# Task 2: probe-before-dispatch + record-by-re-read + next_action classification
+# --------------------------------------------------------------------------
+
+# The phase-unknown sentinel mirrors the engine (an entity with no events is at
+# P_UNKNOWN). Used to distinguish "did not advance" from a real phase label.
+P_UNKNOWN = "P_UNKNOWN"
+
+
+def should_skip_for_probe(probe_result: Optional[Mapping[str, Any]]) -> bool:
+    """Return True when a ready phase's source-of-truth probe already holds.
+
+    Probe-before-dispatch (Principle 2): when the phase's ``probe_phase`` result
+    shows the phase already *reached*, the orchestrator stamps it and skips the
+    dispatch — running the driver again would be needless work. A ``not-reached``
+    or ``not-probeable`` (``reached: None``) result, or a missing result, never
+    skips: the dispatch proceeds. ``reached`` is trusted only when it is exactly
+    ``True`` (a ``None`` is undeterminable, never conflated with reached).
+    """
+    if not isinstance(probe_result, Mapping):
+        return False
+    return probe_result.get("reached") is True
+
+
+@dataclass(frozen=True)
+class ReconcileResult:
+    """The outcome of re-reading state after a dispatch.
+
+    * ``outcome`` — ``recorded`` (the advance is confirmed by a re-read),
+      ``stamp_missing`` (the subagent claimed ``done`` but state did not advance —
+      re-dispatch once), or ``blocked`` (a second failed reconcile — give up and
+      record the block; Principle 6).
+    * ``redispatch`` — True only for the first ``stamp_missing`` (re-dispatch the
+      same unit exactly once); False otherwise.
+    * ``error`` — ``STAMP_MISSING`` when the outcome is ``stamp_missing`` or
+      ``blocked`` (the named, greppable code), else ``None``.
+    """
+
+    outcome: str
+    redispatch: bool
+    error: Optional[str]
+
+
+def reconcile_after_dispatch(
+    pre_phase: str,
+    post_phase: str,
+    target_phase: str,
+    claim: str,
+    redispatch_count: int,
+    *,
+    probe_result: Optional[Mapping[str, Any]] = None,
+) -> ReconcileResult:
+    """Reconcile a dispatch result by **re-reading** state — never the claim.
+
+    The orchestrator does not trust the subagent's ``done`` claim (Principle 2):
+    it re-reads ``get_phase`` (``pre_phase`` → ``post_phase``) and, when the
+    phase carries a probe, re-runs ``probe_phase`` (``probe_result``). The advance
+    is confirmed when EITHER the re-read phase label reached ``target_phase``
+    (and moved off ``pre_phase``) OR the supplied probe holds.
+
+    When the advance is unconfirmed despite a ``done`` claim, the result is a
+    ``STAMP_MISSING``: the first occurrence (``redispatch_count == 0``) returns
+    ``stamp_missing`` with ``redispatch=True`` (re-dispatch the unit once); a
+    later occurrence (``redispatch_count >= 1``) returns ``blocked`` — the entity
+    is marked blocked rather than retried forever (no infinite loop).
+    """
+    probe_holds = should_skip_for_probe(probe_result)
+    advanced = probe_holds or (
+        post_phase == target_phase and post_phase != pre_phase
+    )
+
+    if advanced:
+        return ReconcileResult(outcome="recorded", redispatch=False, error=None)
+
+    # State did not advance. If the subagent claimed done, this is a STAMP_MISSING.
+    if redispatch_count >= 1:
+        return ReconcileResult(
+            outcome="blocked", redispatch=False, error=STAMP_MISSING
+        )
+    return ReconcileResult(
+        outcome="stamp_missing", redispatch=True, error=STAMP_MISSING
+    )
+
+
+@dataclass(frozen=True)
+class NextActionClass:
+    """The classified ``next_action`` tagged-union result.
+
+    Mirrors the engine ``next_action`` output (``ready`` / ``terminal`` /
+    ``unresolved``). ``unresolved`` carries the ``DRIVER_NOT_FOUND`` hard-stop and
+    the engine's ``EXIT_UNRESOLVED`` (3); ``driver`` is ``None`` for every
+    non-ready kind — the helper **never fabricates a fallback driver**
+    (Principle 1).
+    """
+
+    kind: str
+    driver: Optional[str]
+    driver_kind: Optional[str]
+    next_phase: Optional[str]
+    command: Optional[Sequence[str]]
+    macro_next: Optional[str]
+    error: Optional[str]
+    exit_code: int
+
+
+def classify_next_action(result: Mapping[str, Any]) -> NextActionClass:
+    """Classify an engine ``next_action`` JSON result into a decision record.
+
+    * ``status: ready`` → ``kind=ready`` with the resolved ``driver`` /
+      ``driver_kind`` / ``command`` (and ``macro_next`` for a ``pipeline`` kind).
+    * ``status: terminal`` → ``kind=terminal`` (no successor; nothing to dispatch).
+    * ``status: unresolved`` → ``kind=unresolved`` with ``error=DRIVER_NOT_FOUND``
+      and ``exit_code=EXIT_UNRESOLVED`` (3) — the delegation-only hard-stop. The
+      helper records the absence of a binding; it never invents one.
+    """
+    status = result.get("status")
+    if status == "ready":
+        return NextActionClass(
+            kind="ready",
+            driver=result.get("driver"),
+            driver_kind=result.get("driver_kind"),
+            next_phase=result.get("next_phase"),
+            command=result.get("command"),
+            macro_next=result.get("macro_next"),
+            error=None,
+            exit_code=0,
+        )
+    if status == "terminal":
+        return NextActionClass(
+            kind="terminal",
+            driver=None,
+            driver_kind=None,
+            next_phase=result.get("next_phase"),
+            command=None,
+            macro_next=None,
+            error=None,
+            exit_code=0,
+        )
+    # unresolved (or any unrecognized status): delegation-only hard-stop. Never a
+    # fabricated fallback driver.
+    return NextActionClass(
+        kind="unresolved",
+        driver=None,
+        driver_kind=None,
+        next_phase=result.get("next_phase"),
+        command=None,
+        macro_next=None,
+        error=DRIVER_NOT_FOUND,
+        exit_code=EXIT_UNRESOLVED,
+    )
