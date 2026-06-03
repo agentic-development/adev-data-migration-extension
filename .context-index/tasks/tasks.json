@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "seq": 2,
+  "epics": [
+    {
+      "id": "epic-1",
+      "title": "Backend Interfaces — roles, data shapes, resolution, fake adapter, conformance suite",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/task-backends/backend-interfaces.plan.md",
+      "created": "2026-06-03T19:38:20.023Z",
+      "updated": "2026-06-03T19:52:58.706Z"
+    }
+  ],
+  "issues": []
+}
