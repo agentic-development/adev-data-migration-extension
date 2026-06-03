@@ -1,0 +1,13 @@
+# Migration output verification.
+#
+# type: output — verify migrated artifacts by output comparison (no browser, no MCP tool).
+# trigger_patterns cover the neutral file shapes a migration commonly produces (tabular data,
+# structured records, generated target artifacts). Vendor-neutral: no product-specific extensions.
+type: output
+trigger_patterns:
+  - "*.parquet"
+  - "*.csv"
+  - "*.json"
+  - "*.yaml"
+  - "*.sql"
+tool: none
