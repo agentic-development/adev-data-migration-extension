@@ -20,9 +20,13 @@ INVALID_STATE = "INVALID_STATE"
 # adev-native (and other live-backend) adapter codes.
 # STATUS_SINK_UNAVAILABLE: the backend (e.g. getIssueManager) could not be
 #   instantiated — missing manifest / unresolvable task backend.
+# ENTITY_SOURCE_UNAVAILABLE: the read side (EntitySource.list_entities) could not
+#   be reached — symmetric with STATUS_SINK_UNAVAILABLE on the projection side; the
+#   cross-entity layer (dependency_graph) raises it when entity enumeration fails.
 # BACKEND_PROJECTION_ERROR: a runtime backend call failed; the message carries a
 #   bounded (<=128 char) <entity-or-edge> suffix and never a raw exception/token.
 STATUS_SINK_UNAVAILABLE = "STATUS_SINK_UNAVAILABLE"
+ENTITY_SOURCE_UNAVAILABLE = "ENTITY_SOURCE_UNAVAILABLE"
 BACKEND_PROJECTION_ERROR = "BACKEND_PROJECTION_ERROR"
 
 # Validation failures map to exit code 2 under the 0/1/2/3 convention.

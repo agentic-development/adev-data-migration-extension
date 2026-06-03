@@ -34,6 +34,8 @@ __all__ = [
     "LOG_APPEND_ERROR",
     "LOG_LAST_LINE_CORRUPT",
     "PROBE_EXEC_ERROR",
+    "DEPENDENCY_CYCLE",
+    "ENTITY_SET_TOO_LARGE",
     "DEFAULT_EXIT_CODE",
 ]
 
@@ -61,6 +63,12 @@ LOG_LAST_LINE_CORRUPT = "LOG_LAST_LINE_CORRUPT"
 
 # probe execution
 PROBE_EXEC_ERROR = "PROBE_EXEC_ERROR"
+
+# dependency_graph (cross-entity layer): a directed cycle in the depends_on graph,
+# and an entity set exceeding the configured cap. Both are named fail-fast (exit 2);
+# no partial frontier is emitted (spec Postconditions).
+DEPENDENCY_CYCLE = "DEPENDENCY_CYCLE"
+ENTITY_SET_TOO_LARGE = "ENTITY_SET_TOO_LARGE"
 
 # Named fail-fast failures map to exit code 2 under the 0/1/2/3 convention.
 DEFAULT_EXIT_CODE = 2
