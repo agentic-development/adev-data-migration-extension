@@ -16,6 +16,7 @@ try:  # TypedDict lives in typing on 3.11+
 except ImportError:  # pragma: no cover - 3.11+ guaranteed by the constitution
     from typing_extensions import TypedDict  # type: ignore
 
+from .adev_native import AdevNativeBackend
 from .errors import UNKNOWN_BACKEND, BackendError
 from .fake import FakeBackend
 from .roles import BackendAdapter
@@ -48,9 +49,26 @@ def _deferred(name: str) -> Callable[[Mapping[str, Any]], BackendAdapter]:
 # Registry: backend name -> adapter constructor. Recognized names that are not
 # yet implemented map to a deferred factory so they resolve as "known but not
 # ready", never as UNKNOWN_BACKEND.
+def _make_adev_native(config: Mapping[str, Any]) -> BackendAdapter:
+    """Build an ``AdevNativeBackend`` from config.
+
+    Reads ``project_root`` from the config (the consumer project root whose
+    ``.context-index/manifest.yaml`` selects the task backend). The adev lib
+    location is resolved by the ``ADEV_ROOT`` env-var NAME inside the adapter —
+    credentials/paths by name only, never inlined here.
+    """
+
+    project_root = config.get("project_root") if isinstance(config, Mapping) else None
+    if not project_root:
+        raise BackendError(
+            UNKNOWN_BACKEND, "adev-native requires a 'project_root' config key"
+        )
+    return AdevNativeBackend(project_root=str(project_root))
+
+
 _REGISTRY: Dict[str, Callable[[Mapping[str, Any]], BackendAdapter]] = {
     "fake": lambda _config: FakeBackend(),
-    "adev-native": _deferred("adev-native"),
+    "adev-native": _make_adev_native,
     "beads": _deferred("beads"),
 }
 

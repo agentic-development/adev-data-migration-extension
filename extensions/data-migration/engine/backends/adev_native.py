@@ -275,10 +275,20 @@ class AdevNativeBackend:
             if ent.id in existing:
                 # Keyed issue already present — dedupe by id, no duplicate.
                 result.unchanged.append(ent.id)
-                continue
-            self._bridge("create", {"title": ent.id, "type": "feature"})
-            existing[ent.id] = {"title": ent.id}
-            result.created.append(ent.id)
+            else:
+                issue = self._bridge("create", {"title": ent.id, "type": "feature"})
+                existing[ent.id] = issue if isinstance(issue, dict) else {"title": ent.id}
+                result.created.append(ent.id)
+
+        # Persist each entity's declared upstreams as dependency links so a
+        # subsequent list_entities round-trips them (idempotent — links dedupe).
+        upstream_edges = [
+            DependencyEdge(from_=ent.id, to=up)
+            for ent in entities
+            for up in ent.upstreams
+        ]
+        if upstream_edges:
+            self._create_edges_with_index(upstream_edges, existing)
         return result
 
     def create_edges(self, edges: Iterable[DependencyEdge]) -> EdgeResult:
@@ -286,8 +296,17 @@ class AdevNativeBackend:
         for edge in edges:
             validate_entity_id(edge.from_)
             validate_entity_id(edge.to)
+        return self._create_edges_with_index(edges, self._issue_index())
 
-        index = self._issue_index()
+    def _create_edges_with_index(
+        self, edges: List[DependencyEdge], index: Dict[str, dict]
+    ) -> EdgeResult:
+        """Create the given edges as dependency links against a known issue index.
+
+        Auto-creates absent endpoints (mirrors the fake). Dedupes by the board
+        link so re-creating an existing edge is reported as ``unchanged``.
+        """
+
         result = EdgeResult()
         for edge in edges:
             down = self._ensure_issue(edge.from_, index)

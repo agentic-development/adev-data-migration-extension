@@ -28,12 +28,31 @@ def test_missing_backend_key_raises_unknown_backend():
     assert excinfo.value.code == errors.UNKNOWN_BACKEND
 
 
-@pytest.mark.parametrize("name", ["adev-native", "beads"])
-def test_deferred_backends_are_recognized_not_unknown(name):
-    # adev-native / beads are valid registry keys; resolution may raise
-    # NotImplementedError until those adapters land, but MUST NOT be UNKNOWN_BACKEND.
+def test_deferred_beads_recognized_not_unknown():
+    # beads is a valid registry key; resolution raises NotImplementedError until
+    # that adapter lands, but MUST NOT be UNKNOWN_BACKEND.
     with pytest.raises(NotImplementedError):
-        resolve_backend({"backend": name})
+        resolve_backend({"backend": "beads"})
+
+
+def test_adev_native_resolves_to_real_adapter(tmp_path):
+    # adev-native is no longer deferred — it resolves to a real adapter when a
+    # project_root is supplied, and is never UNKNOWN_BACKEND.
+    from backends.adev_native import AdevNativeBackend
+
+    adapter = resolve_backend(
+        {"backend": "adev-native", "project_root": str(tmp_path)}
+    )
+    assert isinstance(adapter, AdevNativeBackend)
+    assert isinstance(adapter, BackendAdapter)
+
+
+def test_adev_native_missing_project_root_is_named_error_not_unknown():
+    # A missing project_root fails with a named BackendError (exit 2), NOT a
+    # bare NotImplementedError, and is recognized (not UNKNOWN of a bad name).
+    with pytest.raises(errors.BackendError) as excinfo:
+        resolve_backend({"backend": "adev-native"})
+    assert excinfo.value.exit_code == 2
 
 
 def test_backend_config_typeddict_importable():
