@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import pytest
 
+from backends.fake import FakeBackend
 from backends.types import EntityRecord
 
 import bootstrap
@@ -267,3 +268,107 @@ def test_detect_dangling_empty_when_all_upstreams_present():
         )
     ]
     assert bootstrap.detect_dangling(scope, edges) == []
+
+
+# --------------------------------------------------------------------------
+# Task 4: inventory write + idempotent register (graph-only)
+# --------------------------------------------------------------------------
+
+
+def _lineage_for(scope, upstreams):
+    """Build a LineageResult for a scope from an {id: [upstream ids]} map."""
+
+    def _driver(entity):
+        return upstreams.get(entity.id, [])
+
+    return bootstrap.derive_lineage(scope, _driver)
+
+
+def test_write_inventory_returns_plain_records():
+    scope = _scope_with(
+        [
+            "transformation_pipeline:order_summary",
+            "transformation_pipeline:stg_orders",
+        ]
+    )
+    lineage = _lineage_for(
+        scope,
+        {
+            "transformation_pipeline:order_summary": [
+                "transformation_pipeline:stg_orders"
+            ]
+        },
+    )
+    records = bootstrap.write_inventory(scope, lineage)
+    by_id = {r["id"]: r for r in records}
+    assert by_id["transformation_pipeline:order_summary"]["entity_type"] == (
+        "transformation_pipeline"
+    )
+    assert by_id["transformation_pipeline:order_summary"]["upstreams"] == [
+        "transformation_pipeline:stg_orders"
+    ]
+    assert by_id["transformation_pipeline:stg_orders"]["upstreams"] == []
+
+
+def test_register_writes_entities_and_edges():
+    backend = FakeBackend()
+    scope = _scope_with(
+        [
+            "transformation_pipeline:order_summary",
+            "transformation_pipeline:stg_orders",
+        ]
+    )
+    lineage = _lineage_for(
+        scope,
+        {
+            "transformation_pipeline:order_summary": [
+                "transformation_pipeline:stg_orders"
+            ]
+        },
+    )
+    reg, edge = bootstrap.register(backend, scope, lineage)
+    assert set(reg.created) == {
+        "transformation_pipeline:order_summary",
+        "transformation_pipeline:stg_orders",
+    }
+    assert len(edge.created) == 1
+    assert edge.created[0] == bootstrap.DependencyEdge(
+        from_="transformation_pipeline:order_summary",
+        to="transformation_pipeline:stg_orders",
+    )
+
+
+def test_register_is_idempotent_on_rerun():
+    backend = FakeBackend()
+    scope = _scope_with(
+        [
+            "transformation_pipeline:order_summary",
+            "transformation_pipeline:stg_orders",
+        ]
+    )
+    lineage = _lineage_for(
+        scope,
+        {
+            "transformation_pipeline:order_summary": [
+                "transformation_pipeline:stg_orders"
+            ]
+        },
+    )
+    bootstrap.register(backend, scope, lineage)
+    reg2, edge2 = bootstrap.register(backend, scope, lineage)
+    # Second run over unchanged inputs creates nothing (idempotent).
+    assert reg2.created == []
+    assert edge2.created == []
+    assert len(reg2.unchanged) == 2
+    assert len(edge2.unchanged) == 1
+
+
+def test_register_graph_only_skips_backend():
+    backend = FakeBackend()
+    scope = _scope_with(["transformation_pipeline:stg_orders"])
+    lineage = _lineage_for(scope, {})
+    reg, edge = bootstrap.register(backend, scope, lineage, graph_only=True)
+    # graph-only short-circuits before any registrar call.
+    assert reg is None
+    assert edge is None
+    assert backend.call_log == []

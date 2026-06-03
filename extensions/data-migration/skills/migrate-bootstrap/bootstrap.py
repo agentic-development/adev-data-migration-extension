@@ -28,10 +28,10 @@ not used here.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from backends.factory import resolve_backend
-from backends.roles import EntityRegistrar
+from backends.roles import EdgeResult, EntityRegistrar, RegisterResult
 from backends.types import DependencyEdge, EntityRecord, validate_entity_id
 
 # Re-exported so the skill's public surface (and tests) reference the edge type
@@ -51,6 +51,8 @@ __all__ = [
     "enumerate_candidates",
     "derive_lineage",
     "detect_dangling",
+    "write_inventory",
+    "register",
 ]
 
 # Named error codes (constitution Principle 6: fail visibly with one named code;
@@ -332,3 +334,65 @@ def detect_dangling(
     carried_ids = {e.id for e in scope.carried}
     dangling = {edge.to for edge in edges if edge.to not in carried_ids}
     return sorted(dangling)
+
+
+# --------------------------------------------------------------------------
+# Stage 3: inventory write + idempotent register
+# --------------------------------------------------------------------------
+
+
+def write_inventory(
+    scope: EntityScope,
+    lineage: LineageResult,
+) -> List[Dict[str, Any]]:
+    """Assemble the inventory/topology records for the carried scope as plain data.
+
+    Each record is ``{"id", "entity_type", "upstreams"}`` (the upstreams come
+    from the lineage result; a candidate with no derived lineage gets an empty
+    list). Returned in stable id order so the on-disk inventory is deterministic.
+    Pure data assembly — no backend writes here (``--graph-only`` stops after
+    this; spec criterion 7).
+    """
+    records: List[Dict[str, Any]] = []
+    for entity in sorted(scope.carried, key=lambda e: e.id):
+        records.append(
+            {
+                "id": entity.id,
+                "entity_type": entity.entity_type,
+                "upstreams": list(lineage.upstreams_by_id.get(entity.id, [])),
+            }
+        )
+    return records
+
+
+def register(
+    registrar: EntityRegistrar,
+    scope: EntityScope,
+    lineage: LineageResult,
+    *,
+    graph_only: bool = False,
+) -> Tuple[Optional[RegisterResult], Optional[EdgeResult]]:
+    """Register the carried entities and their edges idempotently.
+
+    When ``graph_only`` is set, short-circuits before any registrar call and
+    returns ``(None, None)`` — the inventory was written but nothing is
+    registered (spec criterion 7). Otherwise registers entities first (with
+    their upstreams populated), then edges, via ``EntityRegistrar`` — which dedupes
+    by id/edge so a re-run over unchanged inputs creates nothing (spec criterion
+    4, idempotency). Returns the ``RegisterResult`` / ``EdgeResult`` so the
+    summary can surface ``created`` vs ``unchanged`` counts.
+    """
+    if graph_only:
+        return None, None
+
+    entities = [
+        EntityRecord(
+            id=entity.id,
+            entity_type=entity.entity_type,
+            upstreams=list(lineage.upstreams_by_id.get(entity.id, [])),
+        )
+        for entity in sorted(scope.carried, key=lambda e: e.id)
+    ]
+    register_result = registrar.register_entities(entities)
+    edge_result = registrar.create_edges(lineage.edges)
+    return register_result, edge_result
