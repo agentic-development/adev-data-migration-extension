@@ -7,6 +7,7 @@ All reads are fresh from disk (no persisted state); the resolver is read-only.
 """
 
 import next_action
+from lifecycle_log import append_transition
 from phase_contract import load_contract
 
 # A contract whose transformation_pipeline enum is [MODEL, GENERATE, BUILD, TEST]
@@ -174,3 +175,58 @@ def test_substitute_command_resolves_all_tokens():
     # No placeholder remains anywhere, and the result is a list (never string-joined).
     assert isinstance(out, list)
     assert all("{" not in tok and "}" not in tok for tok in out)
+
+
+# ---------------------------------------------------------------------------
+# Task 4 — macro_next for pipeline drivers
+# ---------------------------------------------------------------------------
+
+_ENTITY = "transformation_pipeline:order_summary"
+_SLUG = "order_summary"
+
+
+def _macro_log_dir(tmp_path):
+    d = tmp_path / "lifecycle-state"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _stamp_macro(tmp_path, log_dir, next_phase, step):
+    """Record a macro sub-event whose marker is ``<next_phase>/<step>``."""
+    log = log_dir / f"{_SLUG}.jsonl"
+    append_transition(
+        tmp_path, log, entity=_ENTITY,
+        from_=f"{next_phase}/_", to=f"{next_phase}/{step}",
+    )
+
+
+def test_macro_chain_is_the_fixed_adev_chain():
+    assert next_action.MACRO_CHAIN == [
+        "specify", "review-specs", "plan", "route", "implement", "validate",
+    ]
+
+
+def test_macro_next_none_recorded_returns_first(tmp_path):
+    d = _macro_log_dir(tmp_path)
+    assert next_action.compute_macro_next(tmp_path, d, _ENTITY, "GENERATE") == "specify"
+
+
+def test_macro_next_first_undone_step(tmp_path):
+    d = _macro_log_dir(tmp_path)
+    _stamp_macro(tmp_path, d, "GENERATE", "specify")
+    _stamp_macro(tmp_path, d, "GENERATE", "review-specs")
+    assert next_action.compute_macro_next(tmp_path, d, _ENTITY, "GENERATE") == "plan"
+
+
+def test_macro_next_all_done_returns_none(tmp_path):
+    d = _macro_log_dir(tmp_path)
+    for step in next_action.MACRO_CHAIN:
+        _stamp_macro(tmp_path, d, "GENERATE", step)
+    assert next_action.compute_macro_next(tmp_path, d, _ENTITY, "GENERATE") is None
+
+
+def test_macro_next_is_phase_scoped(tmp_path):
+    # Sub-events recorded under a DIFFERENT next_phase do not advance this one.
+    d = _macro_log_dir(tmp_path)
+    _stamp_macro(tmp_path, d, "BUILD", "specify")
+    assert next_action.compute_macro_next(tmp_path, d, _ENTITY, "GENERATE") == "specify"

@@ -36,6 +36,7 @@ Usage::
 
 from __future__ import annotations
 
+import os
 import re
 
 from lifecycle_errors import (
@@ -44,9 +45,15 @@ from lifecycle_errors import (
     LifecycleError,
     bound_echo,
 )
+from lifecycle_log import iter_events
 from phase_contract import skill_by_phase
 
 P_UNKNOWN = "P_UNKNOWN"
+
+# The fixed adev macro chain a `pipeline`-kind driver expands into. `macro_next` is the
+# first step in this list with no recorded per-phase macro sub-event — the resume point
+# that lets `migrate-orchestrate` re-enter a partially-run macro at the correct step.
+MACRO_CHAIN = ["specify", "review-specs", "plan", "route", "implement", "validate"]
 
 # SEC-DR-1 charsets. ENTITY_TYPE_NAME_RE matches the contract loader's entity-type
 # charset (single canonical source). SLUG_RE additionally permits '-' (kebab slugs).
@@ -142,3 +149,33 @@ def substitute_command(
             token = token.replace("{" + key + "}", value)
         out.append(token)
     return out
+
+
+def compute_macro_next(
+    project_root: os.PathLike | str,
+    log_dir: os.PathLike | str,
+    entity: str,
+    next_phase_name: str,
+) -> str | None:
+    """Return the first un-done step of :data:`MACRO_CHAIN` for ``next_phase_name``.
+
+    Reads the entity's events **fresh** each call (resume-correct after an interrupted
+    macro): a macro sub-event for step ``s`` is recorded with a ``<next_phase>/<s>``
+    marker (its ``to`` field). The recorded-step set is collected, then the first step in
+    :data:`MACRO_CHAIN` with no recorded sub-event is returned, or ``None`` when every
+    step is present. Read-only — never dispatches the sub-step.
+    """
+    slug = entity.split(":", 1)[1] if ":" in entity else entity
+    log_path = os.path.join(log_dir, f"{slug}.jsonl")
+    events, _ = iter_events(project_root, log_path, entity)
+
+    prefix = f"{next_phase_name}/"
+    recorded = {
+        event["to"][len(prefix):]
+        for event in events
+        if isinstance(event.get("to"), str) and event["to"].startswith(prefix)
+    }
+    for step in MACRO_CHAIN:
+        if step not in recorded:
+            return step
+    return None
