@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 4,
+  "seq": 6,
   "epics": [
     {
       "id": "epic-1",
@@ -17,6 +17,14 @@
       "planRef": ".context-index/specs/features/task-backends/adev-native-adapter.plan.md",
       "created": "2026-06-03T20:02:46.945Z",
       "updated": "2026-06-03T20:20:15.101Z"
+    },
+    {
+      "id": "epic-3",
+      "title": "beads Adapter",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/task-backends/beads-adapter.plan.md",
+      "created": "2026-06-03T20:35:02.503Z",
+      "updated": "2026-06-03T20:44:40.349Z"
     }
   ],
   "issues": []

@@ -5,3 +5,22 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"shell=False/injectable br; creds by name; no raw-output leak; minor bound/ordering notes folded.","ts":"2026-06-03T17:46:46.315Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"role sigs + data shapes + error taxonomy consistent across suite + engine; INVALID_REASON dropped.","ts":"2026-06-03T17:46:46.379Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T17:46:46.465Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T20:31:42.509Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T20:34:51.996Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T20:34:51.998Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T20:34:51.998Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T20:34:51.998Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T20:34:51.999Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T20:35:10.424Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T20:36:55.566Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t1","status":"in_progress","notes":null,"ts":"2026-06-03T20:37:55.978Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t1","status":"done","notes":"br invoker seam + fake invoker; named-error mapping","ts":"2026-06-03T20:41:19.602Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t4","status":"in_progress","notes":null,"ts":"2026-06-03T20:41:19.604Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t3","status":"in_progress","notes":null,"ts":"2026-06-03T20:41:19.605Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t2","status":"in_progress","notes":null,"ts":"2026-06-03T20:41:19.605Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t4","status":"done","notes":"EntityRegistrar over beads: epics + entity-type label + br dep; flag-injection guard","ts":"2026-06-03T20:41:28.805Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t3","status":"done","notes":"StatusSink over beads: phase/state/blocked-reason labels + br dep convergence","ts":"2026-06-03T20:41:28.807Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t2","status":"done","notes":"EntitySource over beads: list_entities from epics + br dep graph","ts":"2026-06-03T20:41:28.807Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t5","status":"in_progress","notes":null,"ts":"2026-06-03T20:41:35.992Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/beads-adapter.plan.md","task_id":"t5","status":"done","notes":"Factory wiring + shared conformance + eval fixture round-trip; real-br smoke skipif-guarded","ts":"2026-06-03T20:43:52.199Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T20:44:26.359Z"}

@@ -1,0 +1,37 @@
+{
+  "spec": ".context-index/specs/features/task-backends/beads-adapter.spec.md",
+  "milestone": "v1",
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T20:31:15.980Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:35:23.774Z",
+      "verdict": "plan-created",
+      "notes": "5 tasks; epic-3"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:36:30.763Z",
+      "verdict": "5 auto-agent"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-03T20:31:15.918Z",
+  "updated": "2026-06-03T20:36:30.763Z"
+}
