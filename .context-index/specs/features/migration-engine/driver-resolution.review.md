@@ -1,11 +1,11 @@
 # Architecture Review: driver-resolution
 
-> **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES (rev 4)
-> **last-reviewed-revision:** 4
-> **file-sha:** a7ebcf0d8caa8e6aca02ce9f25bf01c8043a9bbbbd5fdae9aab0883a3c31454f
+> **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES (rev 5)
+> **last-reviewed-revision:** 5
+> **file-sha:** b8fbe360279e227c0fd6152855b41066d0942bcf7f4632d19868eb46d83712e4
 
 ## History
-- **rev 1:** BLOCK (SEC-DR-1) → **rev 2:** PASS (shell=False, tagged union) → **rev 3:** PASS_WITH_NOTES (pipeline macro: `macro_next`).
-- **rev 4 (correction):** the macro chain's first step is the adev skill **`specify`** (`/adev:specify`), not the engagement-specific `spec-pipeline`. Fixed chain is `["specify","plan","route","implement"]`; sub-events `<phase>/specify` … `<phase>/implement`. Skill-name correction only — no change to the macro mechanism.
+- **rev 1:** BLOCK (SEC-DR-1) → **rev 2:** PASS → **rev 3:** PASS_WITH_NOTES (pipeline macro: `macro_next`) → **rev 4:** correction (`specify`, not `spec-pipeline`).
+- **rev 5:** macro chain extended to the **full adev lifecycle** — `["specify","review-specs","plan","route","implement","validate"]`. `macro_next` walks all six (route skipped when absent); review-specs/validate are gate sub-steps.
 
 **PASS_WITH_NOTES.** Ready for `/adev:build`.
