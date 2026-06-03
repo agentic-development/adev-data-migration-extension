@@ -53,6 +53,7 @@ __all__ = [
     "detect_dangling",
     "write_inventory",
     "register",
+    "run_bootstrap",
 ]
 
 # Named error codes (constitution Principle 6: fail visibly with one named code;
@@ -396,3 +397,80 @@ def register(
     register_result = registrar.register_entities(entities)
     edge_result = registrar.create_edges(lineage.edges)
     return register_result, edge_result
+
+
+# --------------------------------------------------------------------------
+# Stage 4: orchestrate the pipeline + structured JSON summary
+# --------------------------------------------------------------------------
+
+# Entity-derived strings echoed in the summary are *untrusted output* (spec
+# Postconditions): bound their length and strip control characters so a
+# downstream consumer never receives an unbounded or non-printable payload and
+# never evaluates it as code/commands.
+_SUMMARY_STR_LIMIT = 256
+
+
+def _sanitize(value: str) -> str:
+    """Return a bounded, printable rendering of an entity-derived string.
+
+    Strips control characters (anything below 0x20 plus DEL) and bounds the
+    length to ``_SUMMARY_STR_LIMIT``. Used for ``dropped_tail[]`` /
+    ``lineage_failed[]`` / ``dangling_upstreams[]`` summary values.
+    """
+    cleaned = "".join(ch for ch in str(value) if ord(ch) >= 32 and ord(ch) != 127)
+    return cleaned.strip()[:_SUMMARY_STR_LIMIT]
+
+
+def run_bootstrap(
+    config: BootstrapConfig,
+    *,
+    enumerate_driver: Callable[[BootstrapConfig], Sequence[EntityRecord]],
+    lineage_driver: Callable[[EntityRecord], Sequence[str]],
+    registrar: EntityRegistrar,
+    limit: Optional[int] = None,
+    pipelines: Optional[Sequence[str]] = None,
+    dry_run: bool = False,
+    graph_only: bool = False,
+) -> Dict[str, Any]:
+    """Run the bootstrap pipeline and return a structured, JSON-serializable summary.
+
+    Wires the stages in order — enumerate -> lineage -> inventory -> register —
+    dispatching the injected project drivers and the ``EntityRegistrar`` (never
+    implementing a stage inline). Writes are gated: ``dry_run`` registers nothing
+    (read-only plan with the same summary shape, ``dry_run: true``) and
+    ``graph_only`` stops after inventory.
+
+    The summary keys are: ``charter``, ``registered`` (count), ``edges`` (count),
+    ``dropped_tail[]``, ``lineage_failed[]``, ``dangling_upstreams[]``,
+    ``dry_run``, ``graph_only``, and the exact ``handoff`` command
+    (``/migrate-orchestrate --charter <m>``). Entity-derived list values are
+    sanitized (bounded, printable) — they are untrusted output.
+    """
+    scope = enumerate_candidates(
+        config, enumerate_driver, limit=limit, pipelines=pipelines
+    )
+    lineage = derive_lineage(scope, lineage_driver)
+    inventory = write_inventory(scope, lineage)
+    dangling = detect_dangling(scope, lineage.edges)
+
+    # Gate every backend write on dry_run / graph_only. A dry run plans but
+    # registers nothing; graph-only stops after the inventory write.
+    if not dry_run:
+        register(registrar, scope, lineage, graph_only=graph_only)
+
+    # Counts reflect what is (or, under dry-run, would be) registered.
+    registered_count = len(inventory)
+    edge_count = len(lineage.edges)
+
+    return {
+        "charter": config.charter,
+        "registered": registered_count,
+        "edges": edge_count,
+        "dropped_tail": [_sanitize(i) for i in scope.dropped_tail],
+        "lineage_failed": [_sanitize(i) for i in lineage.lineage_failed],
+        "dangling_upstreams": [_sanitize(i) for i in dangling],
+        "missing_pipelines": [_sanitize(s) for s in scope.missing_pipelines],
+        "dry_run": dry_run,
+        "graph_only": graph_only,
+        "handoff": f"/migrate-orchestrate --charter {config.charter}",
+    }

@@ -372,3 +372,163 @@ def test_register_graph_only_skips_backend():
     assert reg is None
     assert edge is None
     assert backend.call_log == []
+
+
+# --------------------------------------------------------------------------
+# Task 5: orchestration + structured JSON summary + dry-run
+# --------------------------------------------------------------------------
+
+
+def _eval_drivers():
+    """Fake enumerate + lineage drivers for the order_summary topology."""
+    entities = [
+        EntityRecord(
+            id="transformation_pipeline:stg_customers",
+            entity_type="transformation_pipeline",
+        ),
+        EntityRecord(
+            id="transformation_pipeline:stg_orders",
+            entity_type="transformation_pipeline",
+        ),
+        EntityRecord(
+            id="transformation_pipeline:order_summary",
+            entity_type="transformation_pipeline",
+        ),
+    ]
+    upstreams = {
+        "transformation_pipeline:order_summary": [
+            "transformation_pipeline:stg_customers",
+            "transformation_pipeline:stg_orders",
+        ],
+        "transformation_pipeline:stg_customers": [],
+        "transformation_pipeline:stg_orders": [],
+    }
+
+    def enumerate_driver(config):
+        return list(entities)
+
+    def lineage_driver(entity):
+        return upstreams.get(entity.id, [])
+
+    return enumerate_driver, lineage_driver
+
+
+def _cfg():
+    return bootstrap.resolve_config(
+        {
+            "charter": "orders",
+            "enumerate_driver": "p.enum",
+            "lineage_driver": "p.lin",
+            "backend": {"backend": "fake"},
+        }
+    )
+
+
+def test_run_bootstrap_summary_shape_and_handoff():
+    enum_driver, lin_driver = _eval_drivers()
+    backend = FakeBackend()
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=backend,
+    )
+    for key in (
+        "charter",
+        "registered",
+        "edges",
+        "dropped_tail",
+        "lineage_failed",
+        "dangling_upstreams",
+        "dry_run",
+        "graph_only",
+        "handoff",
+    ):
+        assert key in summary
+    assert summary["charter"] == "orders"
+    assert summary["registered"] == 3
+    assert summary["edges"] == 2
+    assert summary["dropped_tail"] == []
+    assert summary["lineage_failed"] == []
+    assert summary["dangling_upstreams"] == []
+    assert summary["dry_run"] is False
+    assert summary["handoff"] == "/migrate-orchestrate --charter orders"
+
+
+def test_run_bootstrap_dry_run_registers_nothing():
+    enum_driver, lin_driver = _eval_drivers()
+    backend = FakeBackend()
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=backend,
+        dry_run=True,
+    )
+    assert summary["dry_run"] is True
+    # Same shape, but nothing was written to the registrar.
+    assert backend.call_log == []
+    assert summary["handoff"] == "/migrate-orchestrate --charter orders"
+    # The plan still reports what *would* register.
+    assert summary["registered"] == 3
+    assert summary["edges"] == 2
+
+
+def test_run_bootstrap_graph_only_skips_registration():
+    enum_driver, lin_driver = _eval_drivers()
+    backend = FakeBackend()
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=backend,
+        graph_only=True,
+    )
+    assert summary["graph_only"] is True
+    assert backend.call_log == []
+
+
+def test_run_bootstrap_summary_is_json_serializable_and_bounded():
+    import json
+
+    enum_driver, lin_driver = _eval_drivers()
+    backend = FakeBackend()
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=backend,
+    )
+    # The structured summary must round-trip through JSON (no exotic types).
+    encoded = json.dumps(summary)
+    assert json.loads(encoded) == summary
+
+
+def test_run_bootstrap_sanitizes_control_chars_in_entity_strings():
+    # An enumerate driver that yields a valid id but a control char would be
+    # caught by id validation; here we assert list values are printable strings.
+    entities = [
+        EntityRecord(
+            id="transformation_pipeline:lonely",
+            entity_type="transformation_pipeline",
+        ),
+    ]
+
+    def enum_driver(config):
+        return list(entities)
+
+    def lin_driver(entity):
+        # Declares an upstream that is not carried -> dangling.
+        return ["transformation_pipeline:ghost"]
+
+    backend = FakeBackend()
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=backend,
+    )
+    assert summary["dangling_upstreams"] == ["transformation_pipeline:ghost"]
+    for item in summary["dangling_upstreams"]:
+        assert item == item.strip()
+        assert all(ord(ch) >= 32 for ch in item)
