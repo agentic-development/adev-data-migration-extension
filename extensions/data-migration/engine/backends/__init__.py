@@ -18,6 +18,7 @@ from .errors import (
     UNKNOWN_BACKEND,
     BackendError,
 )
+from .factory import BackendConfig, resolve_backend
 from .fake import FakeBackend
 from .roles import (
     BackendAdapter,
@@ -56,4 +57,7 @@ __all__ = [
     "EdgeResult",
     # adapters
     "FakeBackend",
+    # factory
+    "resolve_backend",
+    "BackendConfig",
 ]
