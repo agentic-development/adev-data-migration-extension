@@ -9,8 +9,8 @@ kind: behavioral
 status: review-passed
 risk_level: medium
 milestone: v1
-revision: 2
-charter-revision: 3
+revision: 3
+charter-revision: 4
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -105,6 +105,7 @@ Not applicable — CLI/library capability, no UI.
 
 - The filesystem is unchanged (read-only).
 - `phase_ready` ∪ `phase_blocked`(next-phase entities) ∪ terminal(excluded) partitions the entity set disjointly — no entity is silently absent, and `terminal` is a distinct class from `phase_blocked`.
+- Per the charter "tolerated faults are counted and surfaced" invariant, `phase_blocked` output is **grouped by reason as counted, listed sets** (`dangling_upstreams[]`, `no_driver[]`, `upstream_not_ready[]`); the CLI exits 0 (the query succeeded) while the counts make every tolerated fault visible. Hard faults (cycle, oversize, `*_UNAVAILABLE`, path-escape) follow the engine-wide exit-2 fail-fast convention.
 - On a cycle or oversize set, no partial frontier is emitted.
 
 ## Error Cases

@@ -2,7 +2,7 @@
 status: approved
 kind: feature
 domain: software
-revision: 3
+revision: 4
 updated: 2026-06-03
 ---
 
@@ -95,6 +95,19 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
   `UNRESOLVED`; on `UNRESOLVED` the engine hard-stops and never invents a fallback. (Principle 1)
 - **Ordered transitions.** Phase enums are totally ordered; a transition advances to the contract's
   successor phase or records a blocker — never skips.
+- **Uniform exit codes (engine-wide).** Every engine CLI uses the same code space:
+  `0` = success / affirmative (reached, `ready`, `terminal`, `done`, idempotent no-op);
+  `1` = a *determinable negative* result (a probe that ran and found the phase not reached);
+  `2` = a *fail-fast error* — exactly one named error code on stderr, no partial output (validation,
+  parse, `PATH_ESCAPE`, append, `*_UNAVAILABLE`, oversize, cycle);
+  `3` = an *undeterminable / unresolved stop* the caller MUST branch on, never conflated with a `1`
+  negative (driver `unresolved`; probe `not-probeable`). `1` and `3` are distinct by construction.
+- **Tolerated faults are counted and surfaced, never silently dropped.** Any fault a read tolerates
+  and continues past — a corrupt historical log line, a dangling upstream, a per-entity unresolved
+  driver — is recorded in the command's structured JSON output as a **counted, listed** item
+  (`skipped[]`, `dangling_upstreams[]`, `no_driver[]`, …) and emits a warning; the *operation* may
+  still exit `0`, but the surfaced counts make every tolerated fault visible. No tolerated fault is a
+  bare silent skip. (Principle 6)
 
 ## Capability Map
 

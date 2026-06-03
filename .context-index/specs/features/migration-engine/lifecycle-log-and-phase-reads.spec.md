@@ -9,8 +9,8 @@ kind: behavioral
 status: review-passed
 risk_level: medium
 milestone: v1
-revision: 2
-charter-revision: 3
+revision: 3
+charter-revision: 4
 created: 2026-06-03
 updated: 2026-06-03
 ---
@@ -67,7 +67,7 @@ Not applicable — CLI/library capability, no UI.
 - [ ] `stamp` appends exactly one well-formed `phase_transition` line atomically and exits 0.
 - [ ] `get_phase` returns the entity-filtered last `to`, or `P_UNKNOWN` when the entity has no events.
 - [ ] Reads NEVER misattribute another entity's co-mingled events (entity-filter isolation test passes).
-- [ ] `probe_phase` runs the phase's contract `probe` and reports reached (exit 0) / not-reached (exit 1) / error (exit 2); a phase with `probe.kind: none` or no probe reports `not-probeable` (not "reached").
+- [ ] `probe_phase` follows the engine-wide exit-code convention (charter Invariants): reached → exit 0; not-reached → exit 1; error → exit 2; **`not-probeable` (`probe.kind: none` or no probe) → exit 3** (undeterminable — never conflated with not-reached's exit 1).
 - [ ] `stamp` rejects an unknown entity type or a phase not declared for that type in the contract (named error), but does NOT enforce phase adjacency (ordering is the orchestrator's gate).
 - [ ] Each error case below emits its named code + non-zero exit, writing nothing.
 - [ ] **Fixture-target (charter contract):** a stamp→get_phase→probe round-trip on a fixture entity (e.g. `transformation_pipeline:order_summary`) using the `adev-migrations-eval` reference contract + a scratch lifecycle log behaves per these behaviors.
@@ -87,8 +87,9 @@ Not applicable — CLI/library capability, no UI.
 - **When** `stamp` is given an entity whose `entity_type` is absent from the contract, **then** it fails with `UNKNOWN_ENTITY_TYPE:<entity_type>` and exit 2.
 - **When** `get_phase` is given an entity with one or more events, **then** it returns the `to` of the last event whose `entity` exactly matches, ignoring all other entities' lines in the file.
 - **When** `get_phase` is given an entity with no matching events, **then** it returns `P_UNKNOWN` and exit 0.
+- **When** a read skips one or more malformed *historical* lines, **then** the command's structured output carries a counted, listed `skipped[]` (line numbers) and emits a warning — never a bare silent skip (charter "tolerated faults are counted and surfaced" invariant). The read still exits 0; the count makes the tolerated corruption visible.
 - **When** `probe_phase` is given `(entity, phase)` whose contract `probe.kind` is `cli`, **then** it runs `probe.command` (tokens substituted positionally, executed **`shell=False`** per driver-resolution SEC-DR-1) under a default wall-clock timeout (30s, overridable via `--probe-timeout`) and reports reached per `reached_when` (`exit_zero` → child exit 0; `stdout_json_true` → child stdout parses to JSON `true` or `{"reached":true}`); reached → exit 0, not-reached → exit 1.
-- **When** `probe_phase` targets a phase with `probe.kind: none` or no `probe`, **then** it reports `not-probeable` and exit 1 (never "reached").
+- **When** `probe_phase` targets a phase with `probe.kind: none` or no `probe`, **then** it reports `not-probeable` and **exit 3** (undeterminable; never "reached", and distinct from not-reached's exit 1 so a caller can tell a missing probe from a genuine not-reached).
 - **When** the probe child process errors or times out, **then** `probe_phase` fails with `PROBE_EXEC_ERROR:<entity>:<phase>` and exit 2.
 - **When** any log path resolves outside the project root or contains `..`/symlink escape, **then** the operation fails with `PATH_ESCAPE:<path>` and exit 2 before any read/append.
 - **When** an append cannot be completed atomically, **then** `stamp` fails with `LOG_APPEND_ERROR` and exit 2, leaving the log unchanged.
@@ -108,6 +109,6 @@ Not applicable — CLI/library capability, no UI.
 | Probe child errors / times out | Fail fast | `PROBE_EXEC_ERROR` (exit 2) |
 | Log path escapes project root | Reject before read/append | `PATH_ESCAPE` (exit 2) |
 | Non-atomic append failure | Leave log unchanged | `LOG_APPEND_ERROR` (exit 2) |
-| Malformed *historical* JSONL line | Skip with a `warning` surfaced in stdout, continue read | (warning, exit 0) |
+| Malformed *historical* JSONL line | Skip, **count + list in `skipped[]`**, warn; continue read | (warning, exit 0) |
 | Malformed line that would be the *resolved last* transition | Escalate — do not silently return a stale phase | `LOG_LAST_LINE_CORRUPT` (exit 2) |
 | `evidence` over 4 KiB / non-printable | Reject the stamp | `EVIDENCE_TOO_LARGE` / `INVALID_EVIDENCE` (exit 2) |
