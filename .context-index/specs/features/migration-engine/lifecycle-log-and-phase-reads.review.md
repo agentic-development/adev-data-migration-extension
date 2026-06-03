@@ -1,8 +1,10 @@
 # Architecture Review: lifecycle-log-and-phase-reads
 
 > **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES
-> **last-reviewed-revision:** 1
-> **file-sha:** 5dda6d14d09b67ef2f377c4cbdedf85c64bc1251dd8603ee17e2665b26575e53
+> **last-reviewed-revision:** 2
+> **file-sha:** e11e062d4507cd5b11937eaffdf91862e13be9ba07271b759bfb4acc88ea0dc2
+>
+> **Notes applied in rev 2:** slug-collision/trust-boundary doc; probe `shell=False` + default timeout; `evidence` size/printable bound; malformed-last-line escalation.
 
 Suite review (4 specs reviewed together). Reviewers: structural-architect (PASS_WITH_NOTES), security-reviewer (PASS_WITH_NOTES), consistency-analyzer (PASS_WITH_NOTES).
 

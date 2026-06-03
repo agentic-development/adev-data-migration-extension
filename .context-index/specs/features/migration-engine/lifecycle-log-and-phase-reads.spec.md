@@ -9,7 +9,7 @@ kind: behavioral
 status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
@@ -34,8 +34,12 @@ screened by the path-safety guard). Each line is one event:
 ```
 
 Append is **atomic** (single `O_APPEND` line write, or temp-then-rename) so a crash never leaves a
-torn record. The file name derives from the entity slug; **reads filter by the exact `entity` id**
+torn record. The file name derives from the entity **slug**; **reads filter by the exact `entity` id**
 so co-mingled events from other entities/sub-phases written to the same file are never misattributed.
+Two entity types sharing a slug (e.g. `ingestion_pipeline:orders` and `transformation_pipeline:orders`)
+**intentionally share one `orders.jsonl`** — the exact-`entity` filter is the **sole integrity
+boundary**, and the lifecycle log is trusted at the same level as the local filesystem (single-user
+trust model). An `evidence` object, when present, is bounded (see `stamp` below).
 
 ## System Constitution Reference
 
@@ -78,11 +82,12 @@ Not applicable — CLI/library capability, no UI.
 ## Behaviors
 
 - **When** `stamp` is given `(entity, from, to[, evidence][, blocker_reason])` and `to` is a phase declared for the entity's type, **then** it appends one atomic `phase_transition` event with an ISO-8601 `ts` and exits 0.
+- **When** `stamp` is given an `evidence` object exceeding 4 KiB serialized or containing non-printable/credential-shaped values, **then** it fails with `EVIDENCE_TOO_LARGE` / `INVALID_EVIDENCE` (exit 2) — evidence is bounded and printable-only, never a credential sink.
 - **When** `stamp` is given a `to` (or `from`) phase not declared for the entity's type, **then** it fails with `UNKNOWN_PHASE:<entity_type>:<phase>` and exit 2, appending nothing.
 - **When** `stamp` is given an entity whose `entity_type` is absent from the contract, **then** it fails with `UNKNOWN_ENTITY_TYPE:<entity_type>` and exit 2.
 - **When** `get_phase` is given an entity with one or more events, **then** it returns the `to` of the last event whose `entity` exactly matches, ignoring all other entities' lines in the file.
 - **When** `get_phase` is given an entity with no matching events, **then** it returns `P_UNKNOWN` and exit 0.
-- **When** `probe_phase` is given `(entity, phase)` whose contract `probe.kind` is `cli`, **then** it runs `probe.command` (tokens substituted) and reports reached per `reached_when` (`exit_zero` → child exit 0; `stdout_json_true` → child stdout parses to JSON `true` or `{"reached":true}`); reached → exit 0, not-reached → exit 1.
+- **When** `probe_phase` is given `(entity, phase)` whose contract `probe.kind` is `cli`, **then** it runs `probe.command` (tokens substituted positionally, executed **`shell=False`** per driver-resolution SEC-DR-1) under a default wall-clock timeout (30s, overridable via `--probe-timeout`) and reports reached per `reached_when` (`exit_zero` → child exit 0; `stdout_json_true` → child stdout parses to JSON `true` or `{"reached":true}`); reached → exit 0, not-reached → exit 1.
 - **When** `probe_phase` targets a phase with `probe.kind: none` or no `probe`, **then** it reports `not-probeable` and exit 1 (never "reached").
 - **When** the probe child process errors or times out, **then** `probe_phase` fails with `PROBE_EXEC_ERROR:<entity>:<phase>` and exit 2.
 - **When** any log path resolves outside the project root or contains `..`/symlink escape, **then** the operation fails with `PATH_ESCAPE:<path>` and exit 2 before any read/append.
@@ -103,4 +108,6 @@ Not applicable — CLI/library capability, no UI.
 | Probe child errors / times out | Fail fast | `PROBE_EXEC_ERROR` (exit 2) |
 | Log path escapes project root | Reject before read/append | `PATH_ESCAPE` (exit 2) |
 | Non-atomic append failure | Leave log unchanged | `LOG_APPEND_ERROR` (exit 2) |
-| Malformed existing JSONL line | Skip the bad line with a `warning`, continue read | (warning, exit 0) |
+| Malformed *historical* JSONL line | Skip with a `warning` surfaced in stdout, continue read | (warning, exit 0) |
+| Malformed line that would be the *resolved last* transition | Escalate — do not silently return a stale phase | `LOG_LAST_LINE_CORRUPT` (exit 2) |
+| `evidence` over 4 KiB / non-printable | Reject the stamp | `EVIDENCE_TOO_LARGE` / `INVALID_EVIDENCE` (exit 2) |

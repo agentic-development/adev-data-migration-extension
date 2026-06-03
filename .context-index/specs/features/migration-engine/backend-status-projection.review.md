@@ -1,8 +1,10 @@
 # Architecture Review: backend-status-projection
 
 > **Date:** 2026-06-03 · **Verdict:** PASS_WITH_NOTES
-> **last-reviewed-revision:** 1
-> **file-sha:** d1b2efbba8d6ee92dc807f862e74e3cde5ef2ff47707cd0653872c0e9829b0f6
+> **last-reviewed-revision:** 2
+> **file-sha:** 51b15aee09fc8e63a7773267cb8c18438438df71540907e63ae6a5a648ead157
+>
+> **Notes applied in rev 2:** all blocked reasons → `state:blocked` + enumerated code; `done` vs `in-progress` via `probe_phase`; no backend-exception echo; `STATUS_SINK_UNAVAILABLE` rename; `sync_edges` topology-only note.
 
 Suite review. Reviewers: structural-architect (PASS_WITH_NOTES), security-reviewer (PASS_WITH_NOTES), consistency-analyzer (PASS_WITH_NOTES).
 

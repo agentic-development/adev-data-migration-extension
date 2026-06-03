@@ -9,7 +9,7 @@ kind: behavioral
 status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 3
 created: 2026-06-03
 updated: 2026-06-03
@@ -33,8 +33,8 @@ it is the counterpart of the EntitySource read used by the frontier.
 
 ```
 upsert_status(entity_id, phase, state)     # state ∈ {done, blocked, in-progress}
-set_blocked_reason(entity_id, reason)      # reason from phase_blocked classification
-sync_edges(edges)                          # edges = [{from, to}] depends_on set
+set_blocked_reason(entity_id, reason)      # reason = enumerated phase_blocked CODE only
+sync_edges(edges)                          # edges = [{from, to}] depends_on set (topology only)
 ```
 
 ## System Constitution Reference
@@ -59,8 +59,9 @@ Not applicable — CLI/library capability, no UI.
 
 ## Acceptance Criteria
 
-- [ ] For each entity, the projector calls `upsert_status(entity_id, current_phase, state)` where `state` reflects done vs blocked vs in-progress derived from the lifecycle log + `phase_blocked`.
-- [ ] Blocked entities get `set_blocked_reason` with the `phase_blocked` reason; clearing a blocker removes it on the next projection.
+- [ ] For each entity, the projector calls `upsert_status(entity_id, current_phase, state)`: `state = "done"` iff `probe_phase(entity, current_phase)` reports reached, else `"in-progress"`; `"blocked"` when the entity is in `phase_blocked`.
+- [ ] EVERY `phase_blocked` reason (`upstream-not-ready`, `dangling-upstream`, `no-driver`) maps to `state: "blocked"` with the **enumerated reason code** passed verbatim to `set_blocked_reason`; implicated entity ids in the payload are validated + bounded (≤128 chars). Clearing a blocker removes it on the next projection.
+- [ ] `sync_edges` projects **topology only** (`{from, to}`); it intentionally drops `required_upstream_phase` (the gate stays engine-side).
 - [ ] `depends_on` edges are converged via `sync_edges` so the backend edge set equals the derived graph (additions and removals).
 - [ ] Projection is idempotent: a second run with no lifecycle change issues no status/edge mutations (verified against the fake sink's call log).
 - [ ] The projector is the ONLY writer to the backend status/edges; it performs no other backend mutation.
@@ -81,7 +82,7 @@ Not applicable — CLI/library capability, no UI.
 - **When** a previously-blocked entity is no longer blocked, **then** the next projection clears the blocked reason and updates the status.
 - **When** the derived `depends_on` edge set differs from the backend's, **then** `sync_edges` is called to converge (add missing, remove stale).
 - **When** projection runs with no change since the last run, **then** it issues zero `upsert_status`/`set_blocked_reason`/`sync_edges` mutations (idempotent no-op).
-- **When** a StatusSink call fails, **then** the projector reports `BACKEND_PROJECTION_ERROR:<entity-or-edge>` and exit 2, having mutated the lifecycle log not at all.
+- **When** a StatusSink call fails, **then** the projector reports `BACKEND_PROJECTION_ERROR:<entity-or-edge>` (the entity/edge key + the sink's error *code/type* ONLY — never the backend's raw exception message, which may carry connection/credential detail) and exit 2, having mutated the lifecycle log not at all.
 
 ## Postconditions
 
@@ -94,6 +95,6 @@ Not applicable — CLI/library capability, no UI.
 | Condition | Expected Behavior | Error Code |
 |-----------|-------------------|------------|
 | StatusSink call fails | Surface, do not swallow | `BACKEND_PROJECTION_ERROR` (exit 2) |
-| StatusSink unavailable | Fail fast | `BACKEND_UNAVAILABLE` (exit 2) |
+| StatusSink unavailable | Fail fast | `STATUS_SINK_UNAVAILABLE` (exit 2) |
 | Contract / log path escape | Reject before read | `PATH_ESCAPE` (exit 2) |
 | Attempt to mutate source-of-truth log | Forbidden by design — projection is read-of-log only | (n/a — guarded) |
