@@ -20,13 +20,13 @@ gets `migrate-bootstrap` + `migrate-orchestrate` working against their own stack
 
 ## Module map (planned)
 
-| Module | Purpose |
-|--------|---------|
-| `engine` | Generic phase state-machine core + shared libs |
-| `backends` | Task-backend interface + beads adapter + adev-native adapter |
-| `skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) |
-| `domain` | Migration domain profile (templates, reviewers, gates) |
-| `packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs |
+| Module | Purpose | Charter |
+|--------|---------|---------|
+| `migration-engine` | Generic phase state-machine core + shared libs | [charter.md](./features/migration-engine/charter.md) |
+| `task-backends` | Task-backend interface + beads adapter + adev-native adapter | _planned_ |
+| `migration-skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) | _planned_ |
+| `domain` | Migration domain profile (templates, reviewers, gates) | _planned_ |
+| `extension-packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs | _planned_ |
 
 ## Cross-cutting concerns
 
