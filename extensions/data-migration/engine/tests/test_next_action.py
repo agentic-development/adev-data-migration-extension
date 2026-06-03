@@ -363,3 +363,79 @@ def test_cli_invalid_slug_exit_two_no_result(tmp_path, capsys):
     captured = capsys.readouterr()
     assert captured.out.strip() == ""  # NO result JSON emitted
     assert captured.err.startswith("INVALID_ENTITY_ID:")
+
+
+# ---------------------------------------------------------------------------
+# Task 6 — behaviors, safety, idempotency (regression guards)
+# ---------------------------------------------------------------------------
+
+
+def _all_results(tmp_path, capsys):
+    """Emit one of each determinable status against the CLI contract; return the dicts."""
+    contract = _write_cli_contract(tmp_path)
+    out = {}
+
+    # ready (P_UNKNOWN -> first phase MODEL)
+    d1 = tmp_path / "ls-ready"
+    d1.mkdir()
+    _cli_run(tmp_path, contract, d1, "--entity", _ENTITY)
+    out["ready"] = json.loads(capsys.readouterr().out)
+
+    # terminal
+    d2 = tmp_path / "ls-terminal"
+    d2.mkdir()
+    append_transition(tmp_path, d2 / f"{_SLUG}.jsonl", entity=_ENTITY,
+                      from_="P_UNKNOWN", to="TEST")
+    _cli_run(tmp_path, contract, d2, "--entity", _ENTITY)
+    out["terminal"] = json.loads(capsys.readouterr().out)
+    return out
+
+
+def test_every_variant_carries_entity_and_status(tmp_path, capsys):
+    results = _all_results(tmp_path, capsys)
+    for status, payload in results.items():
+        assert payload["entity"] == _ENTITY
+        assert payload["status"] == status
+        assert payload["status"] in {"ready", "terminal", "unresolved"}
+
+
+def test_ready_command_has_no_residual_placeholder(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = tmp_path / "ls"
+    d.mkdir()
+    append_transition(tmp_path, d / f"{_SLUG}.jsonl", entity=_ENTITY,
+                      from_="P_UNKNOWN", to="MODEL")
+    _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "ready"
+    assert isinstance(out["command"], list)  # never string-joined (shell=False contract)
+    for tok in out["command"]:
+        assert "{" not in tok and "}" not in tok
+
+
+def test_p_unknown_ready_next_phase_is_first_enum(tmp_path, capsys):
+    contract = _write_cli_contract(tmp_path)
+    d = tmp_path / "ls"
+    d.mkdir()
+    _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    out = json.loads(capsys.readouterr().out)
+    assert out["current_phase"] == "P_UNKNOWN"
+    assert out["next_phase"] == "MODEL"  # first phase of the enum
+
+
+def test_reads_are_idempotent_byte_identical(tmp_path, capsys):
+    # Two invocations with NO intervening stamp must produce byte-identical stdout —
+    # the load-bearing regression guard for "reads are fresh, no persisted state".
+    contract = _write_cli_contract(tmp_path)
+    d = tmp_path / "ls"
+    d.mkdir()
+    append_transition(tmp_path, d / f"{_SLUG}.jsonl", entity=_ENTITY,
+                      from_="P_UNKNOWN", to="MODEL")  # ready + pipeline => macro_next
+
+    _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    first = capsys.readouterr().out
+    _cli_run(tmp_path, contract, d, "--entity", _ENTITY)
+    second = capsys.readouterr().out
+
+    assert first == second
+    assert first.strip() != ""
