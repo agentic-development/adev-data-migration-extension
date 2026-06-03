@@ -12,13 +12,13 @@ rather than reaching into submodules. Re-exports are added as each task lands.
 
 from __future__ import annotations
 
+from .conformance import run_conformance
 from .errors import (
     INVALID_ENTITY_ID,
     INVALID_STATE,
     UNKNOWN_BACKEND,
     BackendError,
 )
-from .conformance import run_conformance
 from .factory import BackendConfig, resolve_backend
 from .fake import FakeBackend
 from .roles import (
