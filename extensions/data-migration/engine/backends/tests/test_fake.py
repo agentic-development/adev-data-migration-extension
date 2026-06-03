@@ -125,3 +125,89 @@ def test_malformed_entity_id_raises_invalid_entity_id_on_role_methods():
     with pytest.raises(errors.BackendError) as e3:
         fb.create_edges([types.DependencyEdge(from_="BadId", to="model:ok")])
     assert e3.value.code == errors.INVALID_ENTITY_ID
+
+
+# ---------------------------------------------------------------------------
+# Task 5: idempotency + edge convergence
+# ---------------------------------------------------------------------------
+
+
+def test_reregistering_existing_id_is_no_duplicate_and_reports_unchanged():
+    fb = FakeBackend()
+    rec = _rec("model:stg_orders", "model")
+    first = fb.register_entities([rec])
+    assert first.created == ["model:stg_orders"]
+    second = fb.register_entities([rec])
+    assert second.created == []
+    assert second.unchanged == ["model:stg_orders"]
+    # No duplicate entity in the store.
+    assert len(fb.list_entities()) == 1
+
+
+def test_reregistering_with_changed_fields_updates_in_place_no_duplicate():
+    fb = FakeBackend()
+    fb.register_entities([_rec("model:order_summary", "model", [])])
+    res = fb.register_entities([_rec("model:order_summary", "model", ["model:stg_orders"])])
+    # Updated in place, reported as unchanged (existing id), no duplicate.
+    assert res.unchanged == ["model:order_summary"]
+    assert res.created == []
+    listed = fb.list_entities()
+    assert len(listed) == 1
+    assert listed[0].upstreams == ["model:stg_orders"]
+
+
+def test_duplicate_create_edges_is_noop_reported_unchanged():
+    fb = FakeBackend()
+    edge = types.DependencyEdge(from_="model:order_summary", to="model:stg_orders")
+    first = fb.create_edges([edge])
+    assert first.created == [edge]
+    second = fb.create_edges([edge])
+    assert second.created == []
+    assert second.unchanged == [edge]
+    assert fb.edges() == {edge}
+
+
+def test_upsert_status_with_identical_values_is_idempotent():
+    fb = FakeBackend()
+    fb.register_entities([_rec("model:stg_orders", "model")])
+    fb.upsert_status("model:stg_orders", "translate", "done")
+    fb.upsert_status("model:stg_orders", "translate", "done")
+    rec = {e.id: e for e in fb.list_entities()}["model:stg_orders"]
+    assert rec.phase_status == "translate"
+    assert rec.state == "done"
+    # Idempotent calls are flagged unchanged in the call log.
+    last = fb.call_log[-1]
+    assert last[0] == "upsert_status"
+    assert last[1][-1] is True  # unchanged flag
+
+
+def test_sync_edges_converges_add_missing_and_remove_stale():
+    fb = FakeBackend()
+    e1 = types.DependencyEdge(from_="model:order_summary", to="model:stg_orders")
+    e2 = types.DependencyEdge(from_="model:order_summary", to="model:stg_customers")
+    e3 = types.DependencyEdge(from_="model:order_summary", to="model:stg_products")
+    fb.create_edges([e1, e2])
+    # Sync to a different set: e1 stays, e2 removed (stale), e3 added (missing).
+    fb.sync_edges([e1, e3])
+    assert fb.edges() == {e1, e3}
+
+
+def test_sync_edges_is_not_additive_only():
+    fb = FakeBackend()
+    e1 = types.DependencyEdge(from_="model:a_x", to="model:b_y")
+    fb.create_edges([e1])
+    fb.sync_edges([])  # empty target -> all stale removed
+    assert fb.edges() == set()
+
+
+def test_clearing_blocked_state_removes_blocked_reason():
+    fb = FakeBackend()
+    fb.register_entities([_rec("model:stg_orders", "model")])
+    fb.upsert_status("model:stg_orders", "translate", "blocked")
+    fb.set_blocked_reason("model:stg_orders", "upstream-not-ready")
+    rec = {e.id: e for e in fb.list_entities()}["model:stg_orders"]
+    assert rec.blocked_reason == "upstream-not-ready"
+    # Moving to a non-blocked state clears the stored blocked_reason.
+    fb.upsert_status("model:stg_orders", "translate", "done")
+    rec = {e.id: e for e in fb.list_entities()}["model:stg_orders"]
+    assert rec.blocked_reason is None
