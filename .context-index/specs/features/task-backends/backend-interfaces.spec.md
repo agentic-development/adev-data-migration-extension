@@ -6,10 +6,10 @@
 ---
 charter: task-backends
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -88,7 +88,7 @@ Not applicable — library capability, no UI.
 - **When** `create_edges(edges)` is called, **then** each `{from,to}` is stored once; a duplicate edge is a no-op.
 - **When** `list_entities()` is called, **then** it returns every registered `EntityRecord` with its `upstreams[]`.
 - **When** `upsert_status(id, phase, state)` is called, **then** the entity's `phase_status`/`state` is set; re-calling with the same values is a no-op (idempotent).
-- **When** `set_blocked_reason(id, reason)` is called, **then** the reason is recorded; clearing (re-`upsert_status` to non-blocked) removes it.
+- **When** `set_blocked_reason(id, reason)` is called with `reason` in the enumerated `phase_blocked` set (`{upstream-not-ready, dangling-upstream, no-driver}` — the codes the engine emits), **then** the reason is recorded; clearing (re-`upsert_status` to non-blocked) removes it. A non-enumerated reason → `INVALID_STATE` exit 2 (no separate `INVALID_REASON` code).
 - **When** `sync_edges(edges)` is called, **then** the stored edge set is made to equal `edges` (missing added, stale removed).
 - **When** any role method receives an `entity_id` failing the id format, **then** it fails with `INVALID_ENTITY_ID:<id>` (bounded to 128 chars) exit 2.
 
@@ -97,6 +97,7 @@ Not applicable — library capability, no UI.
 - After `register_entities` + `create_edges`, `list_entities()` reflects exactly the registered entities, and the edge set equals the created/synced edges.
 - The fake's call log records every mutating call (for engine-test assertions).
 - On any failure, exactly one named error code is emitted; no partial mutation persists.
+- **`list_entities()` is unbounded in v1** (no pagination) — by design; entity counts are assumed bounded by project scale (hundreds, not millions). Pagination is a v2 concern if adapter perf warrants.
 
 ## Error Cases
 

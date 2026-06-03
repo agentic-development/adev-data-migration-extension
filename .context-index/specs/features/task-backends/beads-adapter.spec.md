@@ -6,10 +6,10 @@
 ---
 charter: task-backends
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -63,6 +63,7 @@ Not applicable.
 - [ ] `upsert_status`/`set_blocked_reason` set/replace the `phase:`/`phase-state:`/`blocked-reason:` labels idempotently.
 - [ ] The adapter **passes the adapter-conformance suite** unchanged (same suite the fake + adev-native pass).
 - [ ] `br` is invoked through an **injectable wrapper** so tests run against a fake invoker (no real `br` needed in CI); a missing `br` at runtime → `STATUS_SINK_UNAVAILABLE` (exit 2).
+- [ ] Entity ids and label values are **validated (against `<entity_type>:<slug>` / the enumerated label sets) BEFORE insertion into the `br` argv array** — no unvalidated string reaches the invoker (blocks flag-injection like an id beginning with `--`, even under `shell=False`). `BACKEND_PROJECTION_ERROR` suffix truncated to 128 chars.
 - [ ] **Fixture-target (charter contract):** against a fake `br` invoker, the adapter round-trips the `adev-migrations-eval` entity set + `stg_* → order_summary` edges (register → list → sync_edges → list); a re-run is a no-op.
 - [ ] All quality gates pass; no constitutional violations.
 

@@ -6,10 +6,10 @@
 ---
 charter: task-backends
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
 milestone: v1
-revision: 1
+revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
@@ -75,8 +75,8 @@ Not applicable.
 - **When** `create_edges(edges)`/`sync_edges(edges)` run, **then** issue dependency links are created/converged downstream→upstream to equal `edges`; stale links removed, missing added, duplicates avoided.
 - **When** `list_entities()` runs, **then** it returns one `EntityRecord` per migration issue, with `upstreams` reconstructed from the dependency links.
 - **When** `upsert_status(id, phase, state)` runs, **then** the issue's `phase`/`phase-state` fields are set; an unchanged re-call mutates nothing.
-- **When** `set_blocked_reason(id, reason)` runs with an enumerated code, **then** the `blocked-reason` field is set; a non-enumerated reason → `INVALID_STATE`/`INVALID_REASON` exit 2.
-- **When** the board adapter (`getIssueManager`) errors, **then** the adapter surfaces `BACKEND_PROJECTION_ERROR:<entity-or-edge>` (sink error code only, no raw exception) exit 2.
+- **When** `set_blocked_reason(id, reason)` runs with an enumerated code (`{upstream-not-ready, dangling-upstream, no-driver}`), **then** the `blocked-reason` field is set; a non-enumerated reason → `INVALID_STATE` exit 2 (single canonical code).
+- **When** `getIssueManager` cannot be instantiated (missing manifest / unresolvable `tasks.backend`), **then** `STATUS_SINK_UNAVAILABLE` exit 2; **when** a runtime board call fails, **then** `BACKEND_PROJECTION_ERROR:<entity-or-edge>` (sink error code only, no raw exception; suffix truncated to 128 chars) exit 2.
 
 ## Postconditions
 
