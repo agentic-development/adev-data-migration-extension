@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 6,
+  "seq": 8,
   "epics": [
     {
       "id": "epic-1",
@@ -25,6 +25,14 @@
       "planRef": ".context-index/specs/features/task-backends/beads-adapter.plan.md",
       "created": "2026-06-03T20:35:02.503Z",
       "updated": "2026-06-03T20:44:40.349Z"
+    },
+    {
+      "id": "epic-4",
+      "title": "Phase-Contract Core — loader, validator, and path-safety",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/migration-engine/phase-contract-core.plan.md",
+      "created": "2026-06-03T20:54:45.863Z",
+      "updated": "2026-06-03T21:14:53.229Z"
     }
   ],
   "issues": []
