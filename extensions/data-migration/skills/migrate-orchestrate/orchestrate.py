@@ -85,6 +85,14 @@ __all__ = [
     "next_macro_substep",
     "MacroDecision",
     "macro_decision",
+    "should_continue",
+    "loop_stop_report",
+    "cap_parallel",
+    "resolve_max_parallel",
+    "dry_run_plan",
+    "apply_until",
+    "summary",
+    "project_status_descriptor",
 ]
 
 
@@ -595,3 +603,169 @@ def macro_decision(
     if should_skip_for_probe(probe_result):
         return MacroDecision(action="stamp_phase")
     return MacroDecision(action="await_probe")
+
+
+# --------------------------------------------------------------------------
+# Task 5: backend projection, parallel cap, loop-control, dry-run, until, summary
+# --------------------------------------------------------------------------
+
+# Default parallelism cap when ``--max-parallel`` is not given: leave headroom for
+# the orchestrator + OS, bounded at 8 to keep subagent fan-out reasonable.
+_DEFAULT_PARALLEL_CEILING = 8
+
+
+def should_continue(progressed: int, frontier_nonempty: bool) -> bool:
+    """Re-invoke ``--resume`` only while progress is made AND the frontier is non-empty.
+
+    Loop control (Principle 6, no infinite resume): the orchestrator re-invokes
+    itself only when at least one entity advanced this turn *and* the readiness
+    frontier still has work. A turn that advances zero entities, or an empty
+    frontier, terminates the loop — the caller then emits the blocked report.
+    """
+    return progressed > 0 and frontier_nonempty
+
+
+def loop_stop_report(remaining_blocked: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Build the terminal blocked report (no infinite resume).
+
+    Emitted when a full turn advances zero entities and all remaining entities are
+    blocked. Every blocked entity is listed (counted) so the exclusion is visible,
+    never silently dropped (Principle 6). A clean run with nothing blocked is still
+    a valid stop (``blocked_count == 0``).
+    """
+    blocked = list(remaining_blocked)
+    return {
+        "stopped": True,
+        "blocked_count": len(blocked),
+        "blocked": blocked,
+    }
+
+
+def resolve_max_parallel(requested: Optional[int], *, cores: Optional[int] = None) -> int:
+    """Resolve the effective parallelism cap.
+
+    An explicit ``--max-parallel`` request wins (when a positive integer). Absent a
+    request, the default is ``min(8, cores - 2)`` floored at 1 — leaving CPU
+    headroom for the orchestrator while bounding subagent fan-out. ``cores`` is
+    injectable for tests; in production the prose passes ``os.cpu_count()``.
+    """
+    if requested is not None and requested > 0:
+        return requested
+    if cores is None:
+        cores = os.cpu_count() or 1
+    return max(1, min(_DEFAULT_PARALLEL_CEILING, cores - 2))
+
+
+def cap_parallel(
+    dispatch_set: Sequence["DispatchUnit"], max_parallel: int
+) -> List["DispatchUnit"]:
+    """Truncate a dispatch set to ``max_parallel`` units (stable head).
+
+    The dependency-graph gating already happened in :func:`compute_dispatch_set`;
+    this is the final hard cap on concurrent dispatches this turn. Order is
+    preserved so the cap is deterministic.
+    """
+    if max_parallel < 0:
+        max_parallel = 0
+    return list(dispatch_set[:max_parallel])
+
+
+def dry_run_plan(
+    frontier: Sequence[Mapping[str, str]],
+    resolved_drivers: Mapping[Tuple[str, str], Mapping[str, Any]],
+) -> Dict[str, Any]:
+    """Return the read-only dry-run plan: frontier + the driver each tuple would dispatch.
+
+    ``--dry-run`` prints the frontier and, for each ready tuple, the driver that
+    *would* be dispatched — and dispatches nothing (``dispatched: 0``,
+    ``dry_run: true``). The plan rows are stable-sorted for deterministic output.
+    """
+    rows: List[Dict[str, Any]] = []
+    for row in sorted(frontier, key=lambda r: (r["entity"], r["next_phase"])):
+        key = (row["entity"], row["next_phase"])
+        driver = resolved_drivers.get(key, {})
+        rows.append(
+            {
+                "entity": row["entity"],
+                "next_phase": row["next_phase"],
+                "driver": driver.get("driver"),
+                "driver_kind": driver.get("driver_kind"),
+            }
+        )
+    return {"plan": rows, "dispatched": 0, "dry_run": True}
+
+
+def apply_until(
+    dispatch_set: Sequence["DispatchUnit"],
+    until_phase: Optional[str],
+    phase_order: Sequence[str],
+) -> List["DispatchUnit"]:
+    """Drop units whose ``next_phase`` is past ``until_phase`` (``--until`` gate).
+
+    ``--until <PHASE>`` stops each entity at the target phase: a unit whose next
+    phase sits at or before ``until_phase`` in ``phase_order`` is kept; a unit
+    whose next phase is beyond the target is dropped (the entity has reached its
+    requested stop point). ``until_phase is None`` keeps the whole set. A
+    ``next_phase`` not in ``phase_order`` is conservatively kept (the prose, which
+    knows the entity type's enum, is the authority — the helper never silently
+    drops an unrecognized phase).
+    """
+    if until_phase is None:
+        return list(dispatch_set)
+    try:
+        target_index = list(phase_order).index(until_phase)
+    except ValueError:
+        return list(dispatch_set)
+    kept: List["DispatchUnit"] = []
+    for unit in dispatch_set:
+        try:
+            idx = list(phase_order).index(unit.next_phase)
+        except ValueError:
+            kept.append(unit)  # unknown phase: keep, do not silently drop
+            continue
+        if idx <= target_index:
+            kept.append(unit)
+    return kept
+
+
+def summary(
+    advanced: Sequence[str],
+    skipped: Sequence[str],
+    blocked: Sequence[Mapping[str, Any]],
+    dispatched: int,
+    dry_run: bool,
+) -> Dict[str, Any]:
+    """Shape the structured JSON summary the skill emits on stdout.
+
+    Keys: ``advanced`` (entity ids that advanced a phase), ``skipped`` (probe
+    already held — stamped, not dispatched), ``blocked`` (entity + reason records,
+    every exclusion visible — Principle 6), ``dispatched`` (subagent/CLI dispatch
+    count; ``0`` under ``--dry-run``), ``dry_run``, and at-a-glance ``counts``.
+    """
+    return {
+        "advanced": list(advanced),
+        "skipped": list(skipped),
+        "blocked": list(blocked),
+        "dispatched": dispatched,
+        "dry_run": dry_run,
+        "counts": {
+            "advanced": len(advanced),
+            "skipped": len(skipped),
+            "blocked": len(blocked),
+        },
+    }
+
+
+def project_status_descriptor(backend: str) -> Dict[str, Any]:
+    """Describe the ``project_status`` call the prose runs each turn — not a write.
+
+    Backend projection is the engine's only write path to a task backend; the
+    helper stays pure (no I/O — Principle 3) and only *describes* the call: the
+    ``project_status`` CLI with the resolved ``--backend`` selector. The SKILL.md
+    prose executes it each turn to project phase-status + edges (``StatusSink``).
+    """
+    return {
+        "cli": "project_status",
+        "backend": backend,
+        "writes_directly": False,
+    }
