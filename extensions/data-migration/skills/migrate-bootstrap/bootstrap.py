@@ -32,7 +32,26 @@ from typing import Any, Callable, List, Mapping, Optional, Sequence
 
 from backends.factory import resolve_backend
 from backends.roles import EntityRegistrar
-from backends.types import EntityRecord, validate_entity_id
+from backends.types import DependencyEdge, EntityRecord, validate_entity_id
+
+# Re-exported so the skill's public surface (and tests) reference the edge type
+# through ``bootstrap`` without reaching into the engine package directly.
+__all__ = [
+    "BootstrapConfig",
+    "BootstrapError",
+    "ConfigIncomplete",
+    "EntityRegistrarUnavailable",
+    "NoEntities",
+    "EntityScope",
+    "LineageResult",
+    "DependencyEdge",
+    "EntityRecord",
+    "resolve_config",
+    "resolve_registrar",
+    "enumerate_candidates",
+    "derive_lineage",
+    "detect_dangling",
+]
 
 # Named error codes (constitution Principle 6: fail visibly with one named code;
 # the string value equals the identifier so the rendered ``CODE:message`` form is
@@ -240,3 +259,76 @@ def enumerate_candidates(
     # Keep the dropped tail in stable id order for deterministic reporting.
     scope.dropped_tail = sorted(scope.dropped_tail)
     return scope
+
+
+# --------------------------------------------------------------------------
+# Stage 2: derive lineage (partial-continue) + dangling detection
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class LineageResult:
+    """Lineage derived for the carried scope.
+
+    * ``upstreams_by_id`` — per carried entity, its upstream ids (the lineage
+      driver's answer). A candidate whose driver call failed is absent here and
+      present in ``lineage_failed``.
+    * ``edges`` — the deduped ``depends_on`` edge set (``from_`` downstream ->
+      ``to`` upstream), in stable order.
+    * ``lineage_failed`` — ids whose lineage driver raised; recorded and skipped,
+      the run continues (partial-continue, Principle 6).
+    """
+
+    upstreams_by_id: dict = field(default_factory=dict)
+    edges: List[DependencyEdge] = field(default_factory=list)
+    lineage_failed: List[str] = field(default_factory=list)
+
+
+def derive_lineage(
+    scope: EntityScope,
+    lineage_driver: Callable[[EntityRecord], Sequence[str]],
+) -> LineageResult:
+    """Dispatch the project lineage driver per carried candidate.
+
+    Delegation-only: this never derives lineage itself — it calls the injected
+    ``lineage_driver`` once per carried entity and only does bookkeeping. A
+    driver that raises for one candidate adds that id to ``lineage_failed`` and
+    the loop continues with the rest (partial-continue, spec criterion 3). The
+    returned ``edges`` are a deduped, stable-ordered ``DependencyEdge`` set
+    (``from_`` = downstream candidate, ``to`` = declared upstream).
+    """
+    result = LineageResult()
+    seen_edges: set = set()
+    for entity in scope.carried:
+        try:
+            upstreams = list(lineage_driver(entity))
+        except Exception:  # noqa: BLE001 - partial-continue: record and proceed
+            result.lineage_failed.append(entity.id)
+            continue
+        result.upstreams_by_id[entity.id] = upstreams
+        for up in upstreams:
+            edge = DependencyEdge(from_=entity.id, to=up)
+            if edge not in seen_edges:
+                seen_edges.add(edge)
+                result.edges.append(edge)
+    # Stable, deterministic ordering for reporting and registration.
+    result.edges.sort(key=lambda e: (e.from_, e.to))
+    result.lineage_failed.sort()
+    return result
+
+
+def detect_dangling(
+    scope: EntityScope,
+    edges: Sequence[DependencyEdge],
+) -> List[str]:
+    """Return upstream ids referenced by an edge but absent from the carried set.
+
+    A declared upstream with no carried (and thus no registered) entity is a
+    *dangling upstream*: it is recorded (counted, listed) and never silently
+    dropped, and it never aborts the run (spec criterion 5). The operator
+    resolves it by bootstrapping that upstream's charter or widening the subset.
+    Returns a sorted, de-duplicated id list.
+    """
+    carried_ids = {e.id for e in scope.carried}
+    dangling = {edge.to for edge in edges if edge.to not in carried_ids}
+    return sorted(dangling)

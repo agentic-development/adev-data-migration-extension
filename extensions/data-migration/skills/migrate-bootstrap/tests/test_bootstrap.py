@@ -159,3 +159,111 @@ def test_enumerate_rejects_malformed_id_from_driver():
 
     with pytest.raises(Exception):
         bootstrap.enumerate_candidates(cfg, _bad_driver)
+
+
+# --------------------------------------------------------------------------
+# Task 3: lineage partial-continue + dangling detection
+# --------------------------------------------------------------------------
+
+
+def _scope_with(ids):
+    scope = bootstrap.EntityScope()
+    scope.carried = [
+        EntityRecord(id=i, entity_type=i.split(":", 1)[0]) for i in ids
+    ]
+    return scope
+
+
+def test_derive_lineage_builds_edges_and_upstreams():
+    scope = _scope_with(
+        [
+            "transformation_pipeline:order_summary",
+            "transformation_pipeline:stg_customers",
+            "transformation_pipeline:stg_orders",
+        ]
+    )
+
+    # order_summary depends on the two staging models; the staging models have
+    # no upstreams. depends_on: from_=downstream, to=upstream.
+    upstreams = {
+        "transformation_pipeline:order_summary": [
+            "transformation_pipeline:stg_customers",
+            "transformation_pipeline:stg_orders",
+        ],
+        "transformation_pipeline:stg_customers": [],
+        "transformation_pipeline:stg_orders": [],
+    }
+
+    def _driver(entity):
+        return upstreams[entity.id]
+
+    result = bootstrap.derive_lineage(scope, _driver)
+    assert result.lineage_failed == []
+    assert result.upstreams_by_id["transformation_pipeline:order_summary"] == [
+        "transformation_pipeline:stg_customers",
+        "transformation_pipeline:stg_orders",
+    ]
+    assert (
+        bootstrap.DependencyEdge(
+            from_="transformation_pipeline:order_summary",
+            to="transformation_pipeline:stg_customers",
+        )
+        in result.edges
+    )
+    assert (
+        bootstrap.DependencyEdge(
+            from_="transformation_pipeline:order_summary",
+            to="transformation_pipeline:stg_orders",
+        )
+        in result.edges
+    )
+
+
+def test_derive_lineage_partial_continue_records_failure():
+    scope = _scope_with(
+        [
+            "transformation_pipeline:good",
+            "transformation_pipeline:bad",
+            "transformation_pipeline:also_good",
+        ]
+    )
+
+    def _driver(entity):
+        if entity.id == "transformation_pipeline:bad":
+            raise RuntimeError("lineage driver blew up")
+        return []
+
+    result = bootstrap.derive_lineage(scope, _driver)
+    # The failing candidate is recorded and the run continues with the rest.
+    assert result.lineage_failed == ["transformation_pipeline:bad"]
+    assert "transformation_pipeline:good" in result.upstreams_by_id
+    assert "transformation_pipeline:also_good" in result.upstreams_by_id
+
+
+def test_detect_dangling_records_absent_upstream():
+    # order_summary is carried but its stg_products upstream was not enumerated.
+    scope = _scope_with(["transformation_pipeline:order_summary"])
+    edges = [
+        bootstrap.DependencyEdge(
+            from_="transformation_pipeline:order_summary",
+            to="transformation_pipeline:stg_products",
+        )
+    ]
+    dangling = bootstrap.detect_dangling(scope, edges)
+    assert dangling == ["transformation_pipeline:stg_products"]
+
+
+def test_detect_dangling_empty_when_all_upstreams_present():
+    scope = _scope_with(
+        [
+            "transformation_pipeline:order_summary",
+            "transformation_pipeline:stg_orders",
+        ]
+    )
+    edges = [
+        bootstrap.DependencyEdge(
+            from_="transformation_pipeline:order_summary",
+            to="transformation_pipeline:stg_orders",
+        )
+    ]
+    assert bootstrap.detect_dangling(scope, edges) == []
