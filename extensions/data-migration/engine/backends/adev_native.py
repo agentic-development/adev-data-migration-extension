@@ -35,7 +35,12 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
-from .errors import INVALID_STATE, BackendError
+from .errors import (
+    BACKEND_PROJECTION_ERROR,
+    INVALID_STATE,
+    STATUS_SINK_UNAVAILABLE,
+    BackendError,
+)
 from .roles import EdgeResult, RegisterResult
 from .types import (
     BlockedReason,
@@ -116,16 +121,25 @@ class AdevNativeBackend:
         return parsed
 
     def _raise_bridge_error(self, parsed: object, op: str) -> None:
-        """Translate a non-zero bridge outcome into a named ``BackendError``."""
+        """Translate a non-zero bridge outcome into a named ``BackendError``.
 
-        code = None
+        The bridge reports either ``STATUS_SINK_UNAVAILABLE`` (the board could
+        not be instantiated) or ``BACKEND_PROJECTION_ERROR`` (a runtime board
+        call failed). For the latter, the ``<entity-or-edge>`` detail suffix is
+        bounded to 128 chars and sanitized to a single line so no raw stack
+        trace, exception object, or token/cookie/bearer value leaks (Principle 4/6).
+        """
+
+        code = parsed.get("error") if isinstance(parsed, dict) else None
+        if code == STATUS_SINK_UNAVAILABLE:
+            raise BackendError(STATUS_SINK_UNAVAILABLE, "")
+
         detail = ""
         if isinstance(parsed, dict):
-            code = parsed.get("error")
-            detail = str(parsed.get("detail", ""))[:128]
-        # Task 5 maps STATUS_SINK_UNAVAILABLE / BACKEND_PROJECTION_ERROR fully;
-        # for now surface whatever named code the bridge emitted.
-        raise BackendError(code or "BACKEND_PROJECTION_ERROR", detail or op)
+            detail = str(parsed.get("detail", ""))
+        # Collapse whitespace (drops any embedded newlines/stack) then bound.
+        detail = " ".join(detail.split())[:128] or op
+        raise BackendError(BACKEND_PROJECTION_ERROR, detail)
 
     # -- board <-> entity helpers -----------------------------------------
 

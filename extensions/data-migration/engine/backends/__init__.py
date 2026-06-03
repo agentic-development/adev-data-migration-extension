@@ -15,8 +15,10 @@ from __future__ import annotations
 from .adev_native import AdevNativeBackend
 from .conformance import run_conformance
 from .errors import (
+    BACKEND_PROJECTION_ERROR,
     INVALID_ENTITY_ID,
     INVALID_STATE,
+    STATUS_SINK_UNAVAILABLE,
     UNKNOWN_BACKEND,
     BackendError,
 )
@@ -44,6 +46,8 @@ __all__ = [
     "UNKNOWN_BACKEND",
     "INVALID_ENTITY_ID",
     "INVALID_STATE",
+    "STATUS_SINK_UNAVAILABLE",
+    "BACKEND_PROJECTION_ERROR",
     # types
     "EntityRecord",
     "DependencyEdge",

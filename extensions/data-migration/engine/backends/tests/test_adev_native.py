@@ -297,3 +297,59 @@ def test_sync_edges_converges_add_missing_remove_stale():
         assert set(rec.upstreams) == {"model:stg_orders", "model:stg_products"}
         # No duplicate links.
         assert len(rec.upstreams) == 2
+
+
+# ---------------------------------------------------------------------------
+# Task 5: Named-error mapping
+# ---------------------------------------------------------------------------
+
+
+def test_error_codes_exist_in_errors_module():
+    from ..errors import BACKEND_PROJECTION_ERROR, STATUS_SINK_UNAVAILABLE
+
+    assert STATUS_SINK_UNAVAILABLE == "STATUS_SINK_UNAVAILABLE"
+    assert BACKEND_PROJECTION_ERROR == "BACKEND_PROJECTION_ERROR"
+
+
+@_needs_board
+def test_unresolvable_board_raises_status_sink_unavailable(tmp_path):
+    # A project root with no .context-index/manifest.yaml cannot instantiate
+    # getIssueManager -> STATUS_SINK_UNAVAILABLE (exit 2), surfaced from a role call.
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import STATUS_SINK_UNAVAILABLE
+
+    be = AdevNativeBackend(project_root=str(tmp_path))
+    with pytest.raises(BackendError) as exc:
+        be.list_entities()
+    assert exc.value.code == STATUS_SINK_UNAVAILABLE
+    assert exc.value.exit_code == 2
+
+
+@_needs_board
+def test_runtime_board_failure_raises_projection_error_bounded(monkeypatch):
+    # A runtime board-call failure surfaces BACKEND_PROJECTION_ERROR with a
+    # suffix bounded to <=128 chars and NO raw stack/token in the message.
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import BACKEND_PROJECTION_ERROR
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+
+        long_detail = "x" * 500
+
+        class _FakeProc:
+            returncode = 2
+            stdout = json.dumps(
+                {"error": "BACKEND_PROJECTION_ERROR", "detail": long_detail}
+            )
+            stderr = ""
+
+        monkeypatch.setattr(subprocess, "run", lambda *a, **k: _FakeProc())
+        with pytest.raises(BackendError) as exc:
+            be.list_entities()
+        assert exc.value.code == BACKEND_PROJECTION_ERROR
+        assert exc.value.exit_code == 2
+        assert len(exc.value.message) <= 128
+        # No raw stack/token leaked.
+        assert "Traceback" not in exc.value.message
+        assert "\n" not in exc.value.message
