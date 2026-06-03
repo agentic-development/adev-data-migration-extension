@@ -16,3 +16,6 @@
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"1","status":"in_progress","notes":null,"ts":"2026-06-03T22:30:27.253Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"1","status":"done","notes":"Status + blocked-reason projector via StatusSink; 8 status tests green","ts":"2026-06-03T22:33:45.566Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"in_progress","notes":null,"ts":"2026-06-03T22:33:45.568Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"done","notes":"Edge convergence via sync_edges (topology only); 2 edge tests green","ts":"2026-06-03T22:34:20.605Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"in_progress","notes":null,"ts":"2026-06-03T22:34:20.607Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"done","notes":"Idempotent project(): no-op on unchanged; selective per-entity mutation; 2 tests green","ts":"2026-06-03T22:34:36.493Z"}
