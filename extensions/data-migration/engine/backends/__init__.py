@@ -18,6 +18,14 @@ from .errors import (
     UNKNOWN_BACKEND,
     BackendError,
 )
+from .roles import (
+    BackendAdapter,
+    EdgeResult,
+    EntityRegistrar,
+    EntitySource,
+    RegisterResult,
+    StatusSink,
+)
 from .types import (
     BlockedReason,
     DependencyEdge,
@@ -38,4 +46,11 @@ __all__ = [
     "PhaseState",
     "BlockedReason",
     "validate_entity_id",
+    # roles
+    "EntitySource",
+    "StatusSink",
+    "EntityRegistrar",
+    "BackendAdapter",
+    "RegisterResult",
+    "EdgeResult",
 ]

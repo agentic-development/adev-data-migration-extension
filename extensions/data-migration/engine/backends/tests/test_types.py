@@ -8,6 +8,7 @@ because the plan routes the early type-surface tests here.
 import pytest
 
 from backends import errors
+from backends import roles
 from backends import types
 
 
@@ -123,3 +124,57 @@ def test_phase_state_and_blocked_reason_enums():
         "dangling-upstream",
         "no-driver",
     }
+
+
+# ---------------------------------------------------------------------------
+# Task 3: role Protocols + result shapes
+# ---------------------------------------------------------------------------
+
+
+def test_role_protocols_declare_spec_method_names():
+    assert hasattr(roles.EntitySource, "list_entities")
+    for name in ("upsert_status", "set_blocked_reason", "sync_edges"):
+        assert hasattr(roles.StatusSink, name)
+    for name in ("register_entities", "create_edges"):
+        assert hasattr(roles.EntityRegistrar, name)
+
+
+def test_backend_adapter_protocol_composes_all_three_roles():
+    # The aggregate protocol declares every role method.
+    for name in (
+        "list_entities",
+        "upsert_status",
+        "set_blocked_reason",
+        "sync_edges",
+        "register_entities",
+        "create_edges",
+    ):
+        assert hasattr(roles.BackendAdapter, name)
+
+
+def test_role_protocols_are_runtime_checkable():
+    # runtime_checkable Protocols expose the typing marker so isinstance works.
+    assert getattr(roles.EntitySource, "_is_runtime_protocol", False)
+    assert getattr(roles.StatusSink, "_is_runtime_protocol", False)
+    assert getattr(roles.EntityRegistrar, "_is_runtime_protocol", False)
+    assert getattr(roles.BackendAdapter, "_is_runtime_protocol", False)
+
+
+def test_register_result_exposes_created_and_unchanged():
+    res = roles.RegisterResult(created=["model:a"], unchanged=["model:b"])
+    assert res.created == ["model:a"]
+    assert res.unchanged == ["model:b"]
+
+
+def test_edge_result_exposes_created_and_unchanged():
+    e = types.DependencyEdge(from_="model:a", to="model:b")
+    res = roles.EdgeResult(created=[e], unchanged=[])
+    assert res.created == [e]
+    assert res.unchanged == []
+
+
+def test_result_shapes_default_to_empty_lists():
+    rr = roles.RegisterResult()
+    er = roles.EdgeResult()
+    assert rr.created == [] and rr.unchanged == []
+    assert er.created == [] and er.unchanged == []
