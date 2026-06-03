@@ -5,3 +5,31 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"shell=False/injectable br; creds by name; no raw-output leak; minor bound/ordering notes folded.","ts":"2026-06-03T17:46:45.613Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"role sigs + data shapes + error taxonomy consistent across suite + engine; INVALID_REASON dropped.","ts":"2026-06-03T17:46:45.683Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T17:46:45.771Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T19:34:59.045Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.930Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.932Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.932Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.933Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.933Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"6","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.933Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"7","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.933Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"8","status":"pending","notes":null,"ts":"2026-06-03T19:38:10.934Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T19:38:39.250Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T19:40:41.107Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t1","status":"in_progress","notes":null,"ts":"2026-06-03T19:42:18.561Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t1","status":"done","notes":"error codes + exit-code convention","ts":"2026-06-03T19:44:15.032Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t2","status":"in_progress","notes":null,"ts":"2026-06-03T19:44:15.034Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t2","status":"done","notes":"data shapes + entity-id validation","ts":"2026-06-03T19:45:34.320Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t3","status":"in_progress","notes":null,"ts":"2026-06-03T19:45:34.322Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t3","status":"done","notes":"role Protocols + result shapes","ts":"2026-06-03T19:46:31.437Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t4","status":"in_progress","notes":null,"ts":"2026-06-03T19:46:31.439Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t4","status":"done","notes":"fake adapter + call log","ts":"2026-06-03T19:47:53.644Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t5","status":"in_progress","notes":null,"ts":"2026-06-03T19:47:53.647Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t5","status":"done","notes":"idempotency + edge convergence (tests; fake already converged)","ts":"2026-06-03T19:48:44.193Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t6","status":"in_progress","notes":null,"ts":"2026-06-03T19:48:44.195Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t6","status":"done","notes":"resolve_backend factory","ts":"2026-06-03T19:49:33.026Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t7","status":"in_progress","notes":null,"ts":"2026-06-03T19:49:33.028Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t7","status":"done","notes":"adapter-conformance suite","ts":"2026-06-03T19:50:42.289Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t8","status":"in_progress","notes":null,"ts":"2026-06-03T19:50:42.291Z"}
+{"event":"plan_task","plan":".context-index/specs/features/task-backends/backend-interfaces.plan.md","task_id":"t8","status":"done","notes":"fixture round-trip + wire conformance to fake","ts":"2026-06-03T19:51:36.863Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T19:53:03.666Z"}
