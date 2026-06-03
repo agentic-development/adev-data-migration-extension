@@ -18,10 +18,24 @@ from .errors import (
     UNKNOWN_BACKEND,
     BackendError,
 )
+from .types import (
+    BlockedReason,
+    DependencyEdge,
+    EntityRecord,
+    PhaseState,
+    validate_entity_id,
+)
 
 __all__ = [
+    # errors
     "BackendError",
     "UNKNOWN_BACKEND",
     "INVALID_ENTITY_ID",
     "INVALID_STATE",
+    # types
+    "EntityRecord",
+    "DependencyEdge",
+    "PhaseState",
+    "BlockedReason",
+    "validate_entity_id",
 ]
