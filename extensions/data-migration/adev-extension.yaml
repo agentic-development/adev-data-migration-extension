@@ -46,3 +46,43 @@ provides:
     name: data-migration
     path: domain
     extends: data-engineering
+
+  # ── provides.governance ────────────────────────────────────────────────
+  # Merged by `id` into the consumer's .context-index/governance/<target> per
+  # ADR-0003 (project values win on collision; new ids are appended).
+  #
+  # SECURITY: every entry here is READ-ONLY and does NOT expand a consumer's
+  # attack surface.
+  #   - The review.yaml reviewers are LLM spec reviewers (no shell, no network):
+  #     they read specs and emit findings only.
+  #   - The validate.yaml quality-gate uses an argv `command` list (never a shell
+  #     string — a string form fails QUALITY_GATE_COMMAND_SHELL), carries an
+  #     explicit `profile: read-only`, and runs the consumer's own local test
+  #     runner (pytest). No network operation is referenced. Governance entry
+  #     values are flat scalars / arrays-of-strings only (no nested objects),
+  #     per the installer's merge schema.
+  governance:
+    - target: review.yaml
+      entries:
+        - id: migration-contract-reviewer
+          name: "Migration Contract Reviewer"
+          dispatch: always
+          profile: read-only
+          severity_cap: blocker
+          prompt: "Review this migration spec against the phase contract. Verify the spec's entity_type and phase exist in contracts/migration-phases.yaml and that the named driver resolves through SKILL_BY_PHASE (an unresolved driver must hard-stop, never fall back). Confirm the spec is idempotent, that blocked/excluded/deferred entities are recorded rather than silently dropped, and that every credential is referenced by environment-variable name only."
+
+        - id: cross-spec-seam-reviewer
+          name: "Cross-Spec Seam Reviewer"
+          dispatch: always
+          profile: read-only
+          severity_cap: blocker
+          prompt: "Review the seams BETWEEN specs in this migration set. For every interface a spec exposes or consumes, confirm producing and consuming specs agree on its shape; flag divergence as INTERFACE_SHAPE_MISMATCH. For every declared error code, confirm no sibling redefines it; flag clashes as ERROR_CODE_COLLISION. Confirm shelling out uses shell=False. Seam defects are blockers."
+
+    - target: validate.yaml
+      entries:
+        - id: migration-parity
+          kind: quality-gate
+          profile: read-only
+          command: ["pytest", "-q"]
+          severity: error
+          description: "Run the migration test suite (parity / data-quality checks: source vs. migrated target output). Read-only argv command; a consumer overrides the runner without editing the engine."
