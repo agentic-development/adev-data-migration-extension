@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 22,
+  "seq": 24,
   "epics": [
     {
       "id": "epic-1",
@@ -89,6 +89,14 @@
       "planRef": ".context-index/specs/features/migration-skills/migrate-orchestrate.plan.md",
       "created": "2026-06-03T23:31:59.286Z",
       "updated": "2026-06-03T23:48:42.409Z"
+    },
+    {
+      "id": "epic-18",
+      "title": "Implementation Plan: adev-extension.yaml Manifest",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/extension-packaging/extension-manifest.plan.md",
+      "created": "2026-06-03T23:57:13.950Z",
+      "updated": "2026-06-04T00:08:56.075Z"
     }
   ],
   "issues": []
