@@ -89,6 +89,10 @@ provides:
 
   # ── provides.samples ───────────────────────────────────────────────────
   # Golden sample(s) copied to the consumer's .context-index/samples/. The
-  # reference phase contract (migration-phases@1) a consumer adapts.
+  # reference phase contract (migration-phases@1) a consumer adapts. The
+  # explicit {src, dest} form lands the file directly at
+  # .context-index/samples/migration-phases.reference.md (the bare-string form
+  # would nest it under an extra samples/ segment).
   samples:
-    - samples/migration-phases.reference.md
+    - src: samples/migration-phases.reference.md
+      dest: migration-phases.reference.md

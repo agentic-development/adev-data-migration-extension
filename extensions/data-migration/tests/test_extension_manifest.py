@@ -18,7 +18,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -178,3 +180,146 @@ def test_sample_present(manifest):
         rel = s if isinstance(s, str) else s.get("src")
         assert rel, f"sample entry has no path: {s}"
         assert (EXT_ROOT / rel).exists(), f"sample file missing: {rel}"
+
+
+# ── Install / fixture-target tests (Task 5) ────────────────────────────────
+#
+# `adev extension install` has no `--dry-run` flag; the dry-run equivalent is
+# installing into a throwaway scratch consumer (writes there only, never the
+# real repo). `adev` is a shell function, so we drive the install through the
+# adev library (`installExtension`) via a node subprocess, with a TEMP
+# pluginRoot (so the real adev plugin is never mutated) carrying a package.json
+# whose version satisfies requires.adev.
+
+_INSTALL_DRIVER = r"""
+import { installExtension } from {install_mod};
+import { mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'fs';
+import { join } from 'path';
+
+// With `node -e`, positional args begin at argv[1] (no script-file slot).
+const [extPath, consumer, pluginRoot] = process.argv.slice(1);
+// Seed a temp pluginRoot whose package.json satisfies requires.adev, plus a
+// skills/ container for skill registration.
+mkdirSync(join(pluginRoot, 'skills'), { recursive: true });
+writeFileSync(join(pluginRoot, 'package.json'),
+  JSON.stringify({ name: 'adev', version: '0.27.7' }));
+// A .claude provider dir so skill registration resolves cleanly (no WARN_NO_PROVIDER).
+mkdirSync(join(consumer, '.claude'), { recursive: true });
+
+const rep = await installExtension(extPath, consumer, {
+  pluginRoot, sourceUri: extPath,
+});
+
+const ci = join(consumer, '.context-index');
+const domainYaml = join(ci, 'domains', 'data-migration', 'domain.yaml');
+const out = {
+  name: rep.name,
+  version: rep.version,
+  warnings: rep.warnings.map(w => (w && w.code) ? w.code : String(w)),
+  mergesApplied: rep.mergesApplied,
+  bootstrapRegistered: existsSync(join(pluginRoot, 'skills', 'data-migration-migrate-bootstrap', 'SKILL.md')),
+  orchestrateRegistered: existsSync(join(pluginRoot, 'skills', 'data-migration-migrate-orchestrate', 'SKILL.md')),
+  domainPresent: existsSync(domainYaml),
+  domainExtends: existsSync(domainYaml) ? readFileSync(domainYaml, 'utf8') : '',
+  reviewPresent: existsSync(join(ci, 'governance', 'review.yaml')),
+  validatePresent: existsSync(join(ci, 'governance', 'validate.yaml')),
+  samplePresent: existsSync(join(ci, 'samples', 'migration-phases.reference.md')),
+  manifestRaw: readFileSync(join(ci, 'manifest.yaml'), 'utf8'),
+  // engine-absence at the install layer: nothing engine-ish was copied anywhere.
+  engineInDomains: existsSync(join(ci, 'domains', 'data-migration', 'engine')),
+  engineInSamples: existsSync(join(ci, 'samples', 'engine')),
+};
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def _run_install(ext_path: Path, consumer: Path, plugin_root: Path) -> dict:
+    """Drive installExtension via node, returning the JSON install report."""
+    adev_root = _resolve_adev_root()
+    if adev_root is None:
+        pytest.skip("adev plugin root not resolvable; install test requires adev")
+    install_mod = adev_root / "lib/extensions/install.mjs"
+    script = _INSTALL_DRIVER.replace("{install_mod}", json.dumps(str(install_mod)))
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", script,
+         str(ext_path), str(consumer), str(plugin_root)],
+        capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, f"install failed: {proc.stderr}"
+    return json.loads(proc.stdout)
+
+
+def _seed_consumer(consumer: Path) -> None:
+    ci = consumer / ".context-index"
+    ci.mkdir(parents=True, exist_ok=True)
+    (ci / "manifest.yaml").write_text(
+        "project:\n  name: scratch-consumer\ndomain: software\n"
+    )
+
+
+def test_install_dry_run():
+    """Install into a throwaway scratch consumer (the no-side-effect equivalent
+    of a dry run): all four channels merge with no error and no warning."""
+    if shutil.which("node") is None:
+        pytest.skip("node not on PATH; install test requires node")
+    with tempfile.TemporaryDirectory() as tmp:
+        consumer = Path(tmp) / "consumer"
+        plugin_root = Path(tmp) / "plugin"
+        consumer.mkdir()
+        plugin_root.mkdir()
+        _seed_consumer(consumer)
+        rep = _run_install(EXT_ROOT, consumer, plugin_root)
+
+        assert rep["name"] == "data-migration"
+        assert rep["warnings"] == [], f"install emitted warnings: {rep['warnings']}"
+        # All four channels merged.
+        assert rep["bootstrapRegistered"] and rep["orchestrateRegistered"]
+        assert rep["domainPresent"]
+        assert rep["reviewPresent"] and rep["validatePresent"]
+        assert rep["samplePresent"]
+        # Engine never rode any provides.* channel.
+        assert not rep["engineInDomains"] and not rep["engineInSamples"]
+
+
+def test_fixture_target_install():
+    """Charter-mandated fixture-target: copy the eval fixture to a tmp dir (NEVER
+    mutate the committed fixture), install the extension into it, and assert its
+    .context-index/ is correctly wired (skills + domain + governance + samples),
+    with installed_extensions stamped."""
+    if shutil.which("node") is None:
+        pytest.skip("node not on PATH; install test requires node")
+    # Locate the eval fixture relative to the repo root (extensions/.. = repo root).
+    repo_root = EXT_ROOT.parents[1]
+    fixture = repo_root / "fixtures" / "adev-migrations-eval"
+    if not fixture.is_dir():
+        pytest.skip("adev-migrations-eval fixture not checked out")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        # Copy the fixture (never touch the committed tree). Skip VCS metadata
+        # and caches to keep the copy fast and clean.
+        consumer = Path(tmp) / "fixture-consumer"
+        shutil.copytree(
+            fixture, consumer,
+            ignore=shutil.ignore_patterns(".git", ".pytest_cache", "__pycache__"),
+        )
+        # The fixture is a plain data project; seed the minimal .context-index the
+        # installer stamps into. This models a consumer that has run adev init.
+        _seed_consumer(consumer)
+        plugin_root = Path(tmp) / "plugin"
+        plugin_root.mkdir()
+
+        rep = _run_install(EXT_ROOT, consumer, plugin_root)
+
+        assert rep["warnings"] == [], f"fixture install warnings: {rep['warnings']}"
+        assert rep["bootstrapRegistered"] and rep["orchestrateRegistered"]
+        assert rep["domainPresent"]
+        assert "extends: data-engineering" in rep["domainExtends"]
+        assert rep["reviewPresent"] and rep["validatePresent"]
+        assert rep["samplePresent"]
+        # installed_extensions stamped in the consumer's manifest.yaml.
+        assert "installed_extensions" in rep["manifestRaw"]
+        assert "data-migration" in rep["manifestRaw"]
+        # The committed fixture must be untouched: it has no .context-index/.
+        assert not (fixture / ".context-index").exists(), (
+            "committed fixture was mutated — install must run against the copy only"
+        )
