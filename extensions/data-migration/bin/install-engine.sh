@@ -133,6 +133,14 @@ SCRIPTS_DIR="${CONSUMER_ARG}/.context-index/scripts"
 mkdir -p "${SCRIPTS_DIR}"
 
 # Engine tree (excluding transient caches so re-runs do not drift).
+#
+# Idempotency contract: each engine-OWNED destination root is refreshed in place
+# (remove-then-recopy) so a re-run is a no-op diff AND a source file deleted
+# since the last run does not linger as a stale copy. Only the engine-owned
+# roots are touched — consumer files elsewhere under scripts/ (e.g. a
+# hand-written my-custom.py) are never removed or rewritten. scripts/ itself is
+# never recursively deleted.
+rm -rf "${SCRIPTS_DIR}/engine"
 mkdir -p "${SCRIPTS_DIR}/engine"
 copy_tree() {
     # copy_tree <src-dir> <dest-dir> — copy contents excluding cache dirs.

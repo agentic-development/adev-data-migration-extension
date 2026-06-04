@@ -83,3 +83,41 @@ def test_symlink_escape_rejected(tmp_path):
                          capture_output=True, text=True)
     assert res.returncode != 0
     assert "PATH_ESCAPE" in res.stderr
+
+
+# ── Task 3: idempotent engine-owned copy ────────────────────────────────────
+def test_rerun_is_noop_and_preserves_consumer_files(tmp_path):
+    consumer = _make_consumer(tmp_path)
+    # a consumer-owned file OUTSIDE the engine dir must never be touched
+    user_file = consumer / ".context-index" / "scripts" / "my-custom.py"
+    user_file.parent.mkdir(parents=True, exist_ok=True)
+    user_file.write_text("# consumer code\n")
+
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    first = (consumer / ".context-index" / "scripts" / "engine" / "next_action.py").read_bytes()
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    second = (consumer / ".context-index" / "scripts" / "engine" / "next_action.py").read_bytes()
+    assert first == second                      # engine files refreshed, no duplication
+    assert user_file.read_text() == "# consumer code\n"   # consumer file untouched
+
+
+def test_rerun_removes_stale_engine_file_but_keeps_consumer_file(tmp_path):
+    # Idempotent refresh is engine-OWNED: a stray file dropped INTO the engine
+    # dir is reclaimed on re-run (the engine root is authoritative), while a
+    # consumer file alongside the engine dir survives untouched.
+    consumer = _make_consumer(tmp_path)
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    scripts = consumer / ".context-index" / "scripts"
+
+    stale = scripts / "engine" / "stale_left_over.py"
+    stale.write_text("# stale\n")
+    sibling = scripts / "my-custom.py"
+    sibling.write_text("# consumer code\n")
+
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    # stale engine file reclaimed (engine root is refreshed authoritatively)
+    assert not stale.exists()
+    # consumer file outside the engine root is preserved
+    assert sibling.read_text() == "# consumer code\n"
+    # engine still fully present
+    assert (scripts / "engine" / "next_action.py").exists()
