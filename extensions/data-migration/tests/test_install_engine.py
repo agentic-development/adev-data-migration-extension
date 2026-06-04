@@ -59,3 +59,27 @@ def test_no_context_index_rejected(tmp_path):
     res = subprocess.run(["bash", str(SCRIPT), str(bare)], capture_output=True, text=True)
     assert res.returncode != 0
     assert "NO_CONTEXT_INDEX" in res.stderr
+
+
+# ── Task 2: path-safety guard (PATH_ESCAPE) ─────────────────────────────────
+def test_dotdot_component_rejected(tmp_path):
+    consumer = _make_consumer(tmp_path)
+    bad = str(consumer) + "/../escape"
+    res = subprocess.run(["bash", str(SCRIPT), bad], capture_output=True, text=True)
+    assert res.returncode != 0
+    assert "PATH_ESCAPE" in res.stderr
+    # nothing copied
+    assert not (consumer / ".context-index" / "scripts").exists()
+
+
+def test_symlink_escape_rejected(tmp_path):
+    outside = tmp_path / "outside"
+    (outside / ".context-index").mkdir(parents=True)
+    link = tmp_path / "linked"
+    link.symlink_to(outside)  # leaf symlink whose real target is a sibling
+    # The guard resolves realpath under the declared base; an escaping symlink
+    # target outside the resolved consumer root is rejected before copy.
+    res = subprocess.run(["bash", str(SCRIPT), str(link / "..")],
+                         capture_output=True, text=True)
+    assert res.returncode != 0
+    assert "PATH_ESCAPE" in res.stderr

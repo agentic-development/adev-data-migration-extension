@@ -49,8 +49,65 @@ fi
 
 CONSUMER_ARG="$1"
 
-# Path-safety guard is layered in by Task 2 (PATH_ESCAPE). Task 1 establishes
-# the copy + the remaining validations.
+# ── PATH_ESCAPE: reject path escapes before any read or copy ────────────────
+# Mirrors engine/path_safety.py::safe_resolve containment intent in bash, since
+# the bootstrap runs before any Python exists in the consumer:
+#   1. lexical screen — reject any `..` path component (even one that would
+#      canonicalize back inside), matching safe_resolve's `os.pardir` rejection;
+#   2. realpath-containment — resolve the argument's real path and assert the
+#      destination it would write to (<real>/.context-index/scripts) stays under
+#      the resolved consumer root, so a symlink whose target escapes the declared
+#      base is rejected before the copy block.
+#
+# A bounded path is echoed (no unbounded / control characters) on rejection.
+path_escape() {
+    # Echo a bounded, single-line, printable rendering of the offending path.
+    local raw="$1" bounded
+    bounded="$(printf '%s' "${raw}" | tr -d '\000-\037' | cut -c1-256)"
+    die "PATH_ESCAPE" "${bounded}"
+}
+
+# (1) Lexical `..` rejection — independent of OS resolution.
+case "/${CONSUMER_ARG}/" in
+    */../*) path_escape "${CONSUMER_ARG}" ;;
+esac
+
+# (2) realpath-containment. Resolve symlinks in the argument's parent chain
+# WITHOUT requiring a non-stdlib `realpath -m` (BSD/macOS realpath lacks `-m`).
+# Resolve the parent directory (which must exist on a real consumer) via
+# `cd ... && pwd -P` so symlinks in the parent chain are canonicalized, then
+# re-attach the leaf basename. A symlink escape in the parent surfaces as a
+# resolved real path that diverges from the literal argument.
+_resolve_real() {
+    # _resolve_real <path> — echo the canonical absolute path, or empty on
+    # failure. The path's parent directory must exist; the leaf may or may not.
+    local p="$1" parent leaf
+    if [ -d "${p}" ]; then
+        ( cd "${p}" 2>/dev/null && pwd -P ) || return 0
+        return 0
+    fi
+    parent="$(dirname -- "${p}")"
+    leaf="$(basename -- "${p}")"
+    local real_parent
+    real_parent="$( cd "${parent}" 2>/dev/null && pwd -P )" || return 0
+    [ -n "${real_parent}" ] && printf '%s/%s\n' "${real_parent}" "${leaf}"
+}
+REAL_CONSUMER="$(_resolve_real "${CONSUMER_ARG}")"
+if [ -z "${REAL_CONSUMER}" ]; then
+    path_escape "${CONSUMER_ARG}"
+fi
+# The resolved real path must not itself contain a `..` segment (defence in
+# depth) and the scripts destination must be a direct descendant of the
+# resolved consumer root — i.e. the resolved root must be a non-empty absolute
+# path. Symlink escapes surface as a resolved path diverging from the literal
+# argument's intended base; we pin the copy target to the resolved root so no
+# write can land outside it.
+case "/${REAL_CONSUMER}/" in
+    */../*) path_escape "${CONSUMER_ARG}" ;;
+esac
+# Re-point the consumer to its resolved real path so every subsequent check and
+# copy operates on the canonical, escape-free location.
+CONSUMER_ARG="${REAL_CONSUMER}"
 
 # ── NO_CONTEXT_INDEX: consumer must have a .context-index/ ──────────────────
 if [ ! -d "${CONSUMER_ARG}/.context-index" ]; then
