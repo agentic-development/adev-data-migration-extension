@@ -86,3 +86,9 @@ provides:
           command: ["pytest", "-q"]
           severity: error
           description: "Run the migration test suite (parity / data-quality checks: source vs. migrated target output). Read-only argv command; a consumer overrides the runner without editing the engine."
+
+  # ── provides.samples ───────────────────────────────────────────────────
+  # Golden sample(s) copied to the consumer's .context-index/samples/. The
+  # reference phase contract (migration-phases@1) a consumer adapts.
+  samples:
+    - samples/migration-phases.reference.md
