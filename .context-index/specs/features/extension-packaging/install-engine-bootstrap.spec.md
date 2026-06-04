@@ -6,7 +6,7 @@
 ---
 charter: extension-packaging
 kind: action
-status: implemented
+status: validated
 risk_level: medium
 milestone: v1
 revision: 2

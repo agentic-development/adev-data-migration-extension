@@ -25,3 +25,8 @@
 {"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-04T00:04:47.157Z"}
 {"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-5","status":"done","notes":"Install dry-run + fixture-target tests (7/7 pass, fixture untouched, installed_extensions stamped)","ts":"2026-06-04T00:07:47.173Z"}
 {"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-04T00:09:01.775Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-04T00:10:25.691Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha b02f9bf; all 3 files committed","ts":"2026-06-04T00:11:17.428Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 8 acceptance criteria satisfied; 7 tests verify schema/wiring/engine-absence/install/fixture-target","ts":"2026-06-04T00:11:17.493Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"install-channel constraint honored; engine out of provides.*; governance read-only; no credential literals","ts":"2026-06-04T00:11:17.557Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-04T00:11:59.916Z"}
