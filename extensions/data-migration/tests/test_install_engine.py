@@ -194,3 +194,20 @@ def test_engine_source_missing_fails_fast(tmp_path):
     assert "ENGINE_SOURCE_MISSING" in res.stderr
     # nothing copied
     assert not (consumer / ".context-index" / "scripts").exists()
+
+
+# ── Task 5: install / extension-points docs presence ───────────────────────
+def test_readme_documents_two_step_and_extension_points():
+    readme = (REPO_ROOT / "extensions/data-migration/README.md").read_text()
+    # two-step install contract
+    assert "adev extension install" in readme
+    assert "install-engine.sh" in readme
+    # the five extension points a consumer supplies (named in SKILL_BY_PHASE)
+    for point in ("source-enumeration", "lineage", "artifact-generation", "CI", "probe"):
+        assert point in readme.lower() or point in readme, point
+    # credentials by name only — no inlined secret-looking literals (Principle 4)
+    assert "Bearer " not in readme
+    # no AI-attribution content (Principle 5)
+    low = readme.lower()
+    assert "co-authored-by" not in low
+    assert "generated with" not in low
