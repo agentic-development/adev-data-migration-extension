@@ -6,13 +6,20 @@
 ---
 charter: extension-packaging
 kind: action
-status: review-passed
+status: implemented
 risk_level: medium
 milestone: v1
 revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "e746d3c"
+  files:
+    - extensions/data-migration/README.md
+    - extensions/data-migration/bin/install-engine.sh
+    - extensions/data-migration/tests/test_install_engine.py
+  computed-at: "2026-06-04T00:26:36.495Z"
 ---
 
 ## Behavioral Contract

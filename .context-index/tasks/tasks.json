@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "seq": 24,
+  "seq": 26,
   "epics": [
     {
       "id": "epic-1",
@@ -97,6 +97,14 @@
       "planRef": ".context-index/specs/features/extension-packaging/extension-manifest.plan.md",
       "created": "2026-06-03T23:57:13.950Z",
       "updated": "2026-06-04T00:08:56.075Z"
+    },
+    {
+      "id": "epic-19",
+      "title": "install-engine.sh Bootstrap + Install Docs",
+      "status": "closed",
+      "planRef": ".context-index/specs/features/extension-packaging/install-engine-bootstrap.plan.md",
+      "created": "2026-06-04T00:16:52.693Z",
+      "updated": "2026-06-04T00:26:57.425Z"
     }
   ],
   "issues": []
