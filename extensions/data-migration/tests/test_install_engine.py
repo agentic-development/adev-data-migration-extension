@@ -121,3 +121,76 @@ def test_rerun_removes_stale_engine_file_but_keeps_consumer_file(tmp_path):
     assert sibling.read_text() == "# consumer code\n"
     # engine still fully present
     assert (scripts / "engine" / "next_action.py").exists()
+
+
+# ── Task 4: fixture-target verification + fail-fast error code ──────────────
+def test_fixture_target_bootstrap_and_noop_rerun(tmp_path):
+    # CHARTER-MANDATED fixture-target: bootstrap into a tmp copy of the eval
+    # fixture (post `adev extension install` is simulated by creating
+    # .context-index/). NEVER mutate the committed fixture.
+    fixture_src = REPO_ROOT / "fixtures" / "adev-migrations-eval"
+    if not fixture_src.is_dir():
+        import pytest
+        pytest.skip("adev-migrations-eval fixture not checked out")
+    consumer = tmp_path / "adev-migrations-eval"
+    shutil.copytree(
+        fixture_src, consumer,
+        ignore=shutil.ignore_patterns(".git", ".pytest_cache", "__pycache__"),
+    )
+    (consumer / ".context-index").mkdir(exist_ok=True)
+
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)],
+                          capture_output=True, text=True).returncode == 0
+    scripts = consumer / ".context-index" / "scripts"
+    # runnable engine present in the fixture
+    assert (scripts / "engine" / "next_action.py").exists()
+    assert (scripts / "contracts" / "migration-phases.yaml").exists()
+    assert (scripts / "skills" / "migrate-orchestrate" / "orchestrate.py").exists()
+
+    # re-run is a no-op diff over engine files
+    before = (scripts / "engine" / "next_action.py").read_bytes()
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    assert (scripts / "engine" / "next_action.py").read_bytes() == before
+
+    # the committed fixture must be untouched: it has no .context-index/
+    assert not (fixture_src / ".context-index").exists()
+
+
+def test_fixture_target_engine_is_runnable(tmp_path):
+    # The bootstrapped engine is RUNNABLE: a representative CLI imports and
+    # responds to --help from the copied tree (sys.path = scripts/engine, since
+    # the engine modules import each other by bare name).
+    import sys
+    fixture_src = REPO_ROOT / "fixtures" / "adev-migrations-eval"
+    if not fixture_src.is_dir():
+        import pytest
+        pytest.skip("adev-migrations-eval fixture not checked out")
+    consumer = tmp_path / "adev-migrations-eval"
+    shutil.copytree(
+        fixture_src, consumer,
+        ignore=shutil.ignore_patterns(".git", ".pytest_cache", "__pycache__"),
+    )
+    (consumer / ".context-index").mkdir(exist_ok=True)
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+
+    engine_dir = consumer / ".context-index" / "scripts" / "engine"
+    res = subprocess.run(
+        [sys.executable, str(engine_dir / "next_action.py"), "--help"],
+        capture_output=True, text=True, cwd=str(engine_dir),
+    )
+    assert res.returncode == 0, res.stderr
+
+
+def test_engine_source_missing_fails_fast(tmp_path):
+    # copy the bin/ script into an isolated tree WITHOUT engine sources →
+    # ENGINE_SOURCE_MISSING (fail fast, before any copy).
+    fake_ext = tmp_path / "ext" / "bin"
+    fake_ext.mkdir(parents=True)
+    shutil.copy(SCRIPT, fake_ext / "install-engine.sh")
+    consumer = _make_consumer(tmp_path)
+    res = subprocess.run(["bash", str(fake_ext / "install-engine.sh"), str(consumer)],
+                         capture_output=True, text=True)
+    assert res.returncode != 0
+    assert "ENGINE_SOURCE_MISSING" in res.stderr
+    # nothing copied
+    assert not (consumer / ".context-index" / "scripts").exists()
