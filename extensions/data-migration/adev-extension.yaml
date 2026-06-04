@@ -1,0 +1,48 @@
+# adev-extension.yaml — installable manifest for the data-migration extension.
+#
+# Wires the shippable surfaces of this extension through the ONLY channels
+# `adev extension install` recognizes (lib/extensions/install.mjs):
+#   - provides.skills          → the two SKILL.md files
+#   - provides.domain-profile  → the data-migration profile (extends data-engineering)
+#   - provides.governance      → read-only reviewers/quality-gates (added in a later task)
+#   - provides.samples         → golden sample(s)
+#
+# The Python state-machine engine (engine/) and the skills' helper scripts
+# (bootstrap.py/orchestrate.py) are DELIBERATELY NOT routed through provides.* —
+# the install machinery has no script channel. They are delivered out-of-band by
+# the sibling bin/install-engine.sh bootstrap (separate spec). This honors the
+# constitution's "Honor the install-channel constraint" principle.
+
+name: data-migration
+version: 0.1.0
+description: "Generic, reusable adev extension for data-pipeline migrations: migrate-bootstrap (set-level charter scaffolder) + migrate-orchestrate (state-machine migration coordinator), with a vendor-neutral phase-contract domain profile."
+author: agentic-development
+
+# Pin to a satisfiable adev range. Install aborts with INCOMPATIBLE_VERSION if the
+# installed adev is outside this range. Matches installed adev 0.27.7.
+requires:
+  adev: ">=0.27.0"
+
+provides:
+  # ── provides.skills ────────────────────────────────────────────────────
+  # Only each SKILL.md is copied + registered. The skills' scripts/ subtree
+  # (bootstrap.py / orchestrate.py and their tests) is NOT carried by this
+  # channel — it rides bin/install-engine.sh.
+  skills:
+    - name: migrate-bootstrap
+      description: "Set-level charter scaffolder for data-pipeline migrations. Composes the project's enumerate and lineage drivers, writes inventory/topology, and registers entities + depends_on edges so migrate-orchestrate can drive them. Idempotent and --dry-run-safe."
+      source_dir: skills/migrate-bootstrap
+
+    - name: migrate-orchestrate
+      description: "State-machine driver for data-pipeline migrations. Walks each entity through its phase enum by dispatching the engine-resolved per-phase driver, probes before dispatch, records by re-reading state, projects to the task backend, and re-invokes itself. Idempotent, resumable, and --dry-run-safe."
+      source_dir: skills/migrate-orchestrate
+
+  # ── provides.domain-profile ────────────────────────────────────────────
+  # Installs to .context-index/domains/data-migration/ with a generated
+  # domain.yaml carrying `extends: data-engineering`. Only recognized profile
+  # filenames are copied (charter-template.md, spec-template.md, reviewers.yaml,
+  # gates.yaml, verification.yaml, gate-config.yaml, test-config.yaml).
+  domain-profile:
+    name: data-migration
+    path: domain
+    extends: data-engineering
