@@ -31,6 +31,7 @@ source-manifest:
     - extensions/data-migration/skills/migrate-orchestrate/tests/test_record_reread.py
     - extensions/data-migration/skills/migrate-orchestrate/tests/test_skill_md.py
   computed-at: "2026-06-03T23:48:14.063Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

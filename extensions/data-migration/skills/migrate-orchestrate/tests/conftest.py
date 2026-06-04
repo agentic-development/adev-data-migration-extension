@@ -21,10 +21,13 @@ _ENGINE_DIR = Path(__file__).resolve().parents[3] / "engine"
 # top-level module).
 _SKILL_DIR = Path(__file__).resolve().parents[1]
 
-# The tests dir itself, so the ``fixtures`` package (the eval charter config +
-# fake drivers) is importable as a top-level package by the fixture-target test.
+# The tests dir itself, plus its ``fixtures`` dir. The fixture modules are
+# imported by their unique top-level names (e.g. ``eval_orchestrate_env``) so
+# that running every suite in one ``pytest`` invocation does not collide on a
+# shared ``fixtures`` package name with the sibling migrate-bootstrap suite.
 _TESTS_DIR = Path(__file__).resolve().parent
+_FIXTURES_DIR = _TESTS_DIR / "fixtures"
 
-for _p in (str(_TESTS_DIR), str(_SKILL_DIR), str(_ENGINE_DIR)):
+for _p in (str(_FIXTURES_DIR), str(_TESTS_DIR), str(_SKILL_DIR), str(_ENGINE_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)

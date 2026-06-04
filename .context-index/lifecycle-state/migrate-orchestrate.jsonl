@@ -42,3 +42,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-9-transition-gates","severity":"warning","verdict":"PASS","notes":"no governance transitions configured; skipped","ts":"2026-06-03T23:51:54.904Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-11-visual-verification","severity":"warning","verdict":"PASS","notes":"no UI files in diff; visual verification not applicable","ts":"2026-06-03T23:51:54.963Z"}
 {"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T23:52:53.470Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/skills/migrate-orchestrate/tests/conftest.py","drift_at":"2026-06-04T00:39:31.391Z","ts":"2026-06-04T00:39:31.392Z"}

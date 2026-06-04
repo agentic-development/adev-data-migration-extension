@@ -33,7 +33,7 @@ import phase_ready
 import probe_phase
 import project_status
 import stamp
-from fixtures.eval_orchestrate_env import INGESTION_ENTITY, make_env
+from eval_orchestrate_env import INGESTION_ENTITY, make_env
 
 
 # --------------------------------------------------------------------------

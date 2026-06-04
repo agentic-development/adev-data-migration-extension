@@ -21,7 +21,7 @@ from __future__ import annotations
 from backends.fake import FakeBackend
 
 import bootstrap
-from fixtures.eval_charter_config import (
+from eval_charter_config import (
     eval_charter_config,
     make_enumerate_driver,
     make_lineage_driver,
