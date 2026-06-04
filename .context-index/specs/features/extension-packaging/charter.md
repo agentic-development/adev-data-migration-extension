@@ -79,10 +79,10 @@ extension's source modules" and "what a consumer actually installs and runs."
 
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
-| `adev-extension.yaml` manifest | Valid manifest wiring skills + domain-profile + governance + samples | must-have | v1 | review-passed |
+| `adev-extension.yaml` manifest | Valid manifest wiring skills + domain-profile + governance + samples | must-have | v1 | implemented |
 | `bin/install-engine.sh` bootstrap | Idempotent, path-safe copy of engine + phase-contract template into a consumer | must-have | v1 | review-passed |
 | Two-step install contract + docs | Document `adev extension install` + bootstrap; extension-points guide | must-have | v1 | review-passed |
-| Golden samples | Curated sample(s) wired via `provides.samples` (e.g. the fixture's phase contract) | should-have | v1 | review-passed |
+| Golden samples | Curated sample(s) wired via `provides.samples` (e.g. the fixture's phase contract) | should-have | v1 | implemented |
 | Worked example | End-to-end install + run against `adev-migrations-eval` | should-have | v1 | review-passed |
 
 ## Deferred Capabilities

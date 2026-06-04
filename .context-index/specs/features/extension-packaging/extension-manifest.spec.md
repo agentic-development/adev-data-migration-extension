@@ -6,13 +6,20 @@
 ---
 charter: extension-packaging
 kind: artifact
-status: review-passed
+status: implemented
 risk_level: low
 milestone: v1
 revision: 2
 charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
+source-manifest:
+  sha: "b02f9bf"
+  files:
+    - extensions/data-migration/adev-extension.yaml
+    - extensions/data-migration/samples/migration-phases.reference.md
+    - extensions/data-migration/tests/test_extension_manifest.py
+  computed-at: "2026-06-04T00:08:12.595Z"
 ---
 
 ## Behavioral Contract
