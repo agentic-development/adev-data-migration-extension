@@ -25,7 +25,10 @@
     },
     {
       "name": "implement",
-      "status": "pending"
+      "status": "completed",
+      "timestamp": "2026-06-04T00:09:44.214Z",
+      "verdict": "all-tasks-complete",
+      "notes": "5 tasks; 7 tests; epic-18 closed; provides.* scoped correctly"
     },
     {
       "name": "validate",
@@ -33,5 +36,5 @@
     }
   ],
   "started": "2026-06-03T23:53:44.325Z",
-  "updated": "2026-06-03T23:58:41.549Z"
+  "updated": "2026-06-04T00:09:44.214Z"
 }

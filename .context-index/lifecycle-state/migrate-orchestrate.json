@@ -1,7 +1,7 @@
 {
   "spec": ".context-index/specs/features/migration-skills/migrate-orchestrate.spec.md",
   "milestone": "v1",
-  "status": "in_progress",
+  "status": "completed",
   "steps": [
     {
       "name": "review",
@@ -25,13 +25,18 @@
     },
     {
       "name": "implement",
-      "status": "pending"
+      "status": "completed",
+      "timestamp": "2026-06-03T23:49:43.736Z",
+      "verdict": "all-tasks-complete",
+      "notes": "7 tasks; 68 tests pass; epic-17 closed; new branch created"
     },
     {
       "name": "validate",
-      "status": "pending"
+      "status": "completed",
+      "timestamp": "2026-06-03T23:53:44.268Z",
+      "verdict": "PASS"
     }
   ],
   "started": "2026-06-03T23:27:56.133Z",
-  "updated": "2026-06-03T23:33:45.585Z"
+  "updated": "2026-06-03T23:53:44.268Z"
 }

@@ -89,11 +89,11 @@ phase work itself**. Both are idempotent and resume from disk + backend state.
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
 | `migrate-bootstrap` skill | enumerate → lineage → inventory → register entities+edges; idempotent; subset scoping; handoff | must-have | v1 | validated |
-| `migrate-orchestrate` skill | readiness-frontier dispatch loop; record-by-re-read; project to backend; re-invoke | must-have | v1 | implemented |
-| Driver-kind dispatch policy | `cli` direct; `skill`/`specialist` via subagent; `pipeline` macro-expand; `UNRESOLVED` hard-stop | must-have | v1 | implemented |
-| Idempotency + resume/until/dry-run modes | resume from any phase; stop at a phase; read-only plan | must-have | v1 | implemented |
-| Parallel dispatch by dependency graph | advance independent units up to `--max-parallel` | should-have | v1 | implemented |
-| Bootstrap→orchestrate handoff | verify seeded entities; print the exact handoff command | must-have | v1 | implemented |
+| `migrate-orchestrate` skill | readiness-frontier dispatch loop; record-by-re-read; project to backend; re-invoke | must-have | v1 | validated |
+| Driver-kind dispatch policy | `cli` direct; `skill`/`specialist` via subagent; `pipeline` macro-expand; `UNRESOLVED` hard-stop | must-have | v1 | validated |
+| Idempotency + resume/until/dry-run modes | resume from any phase; stop at a phase; read-only plan | must-have | v1 | validated |
+| Parallel dispatch by dependency graph | advance independent units up to `--max-parallel` | should-have | v1 | validated |
+| Bootstrap→orchestrate handoff | verify seeded entities; print the exact handoff command | must-have | v1 | validated |
 | `pipeline` macro dispatch | Expand a `pipeline` phase into the adev sub-pipeline `/adev:specify → /adev:review-specs → /adev:plan → /adev:route → /adev:implement → /adev:validate`; one sub-step per turn; resumable; stamp the phase on completion | must-have | v1 | implemented |
 
 ## Deferred Capabilities

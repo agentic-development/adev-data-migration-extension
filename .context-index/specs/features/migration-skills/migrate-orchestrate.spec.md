@@ -6,7 +6,7 @@
 ---
 charter: migration-skills
 kind: skill
-status: implemented
+status: validated
 risk_level: high
 milestone: v1
 revision: 5
