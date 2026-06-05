@@ -146,6 +146,134 @@ is a constitutional violation.
 
 ---
 
+## Defining your phases and wiring your drivers
+
+Driving a migration is **two pieces of configuration you author** — both reference *your*
+drivers; the engine only resolves and dispatches them, it never implements them.
+
+| You author | Declares | Consumed by |
+|---|---|---|
+| `contracts/migration-phases.yaml` | entity types, ordered phases, each phase's **driver** + optional **probe** | `migrate-orchestrate` |
+| a **bootstrap config** | your **enumerate** + **lineage** drivers and the **backend** | `migrate-bootstrap` |
+
+### 1. Define entity types and phases (`migration-phases.yaml`)
+
+Copy the reference and edit it (extract the YAML block):
+
+```bash
+cp .context-index/samples/migration-phases.reference.md \
+   .context-index/scripts/contracts/migration-phases.yaml
+```
+
+```yaml
+schema: migration-phases@1
+
+entity_types:
+  staging_model:                 # a class of migration unit — name it for YOUR pipeline
+    phases:                      # ORDERED list — the list order *is* the phase enum
+      - name: BUILD              # a neutral verb, not a vendor term
+        probe:                   # OPTIONAL — lets the orchestrator skip an already-done phase
+          kind: cli
+          command: ["my-probe", "built", "{slug}"]
+          reached_when: exit_zero            # exit_zero | stdout_json_true
+        driver:                  # REQUIRED — the unit of work for this phase
+          name: build_model
+          kind: cli              # cli | skill | specialist | pipeline
+          command: ["my-build", "--model", "{slug}"]
+      - name: TEST
+        driver:
+          name: test_model
+          kind: cli
+          command: ["my-test", "--model", "{slug}"]
+
+dependencies:
+  default_required_upstream_phase: TEST       # a downstream entity waits until each
+                                              # upstream reaches this phase
+```
+
+- **Phases are an ordered enum** — an entity advances through them in list order.
+- **Every phase needs a `driver`; `probe` is optional.**
+- **`command` is an argv array, never a shell string.** Three tokens are substituted **per entity
+  at dispatch** (each charset- and length-validated, so a flag-like value is rejected):
+
+  | token | value |
+  |---|---|
+  | `{slug}` | the entity's slug |
+  | `{entity_type}` | the entity type |
+  | `{entity}` | the compound `<entity_type>:<slug>` id |
+
+- **`probe` = "probe before dispatch."** Before running the driver, the orchestrator runs the
+  probe; if `reached_when` holds it **skips** the driver and marks the phase done — this is what
+  makes re-runs idempotent and the migration resumable. `reached_when` is `exit_zero` (probe exits
+  0) or `stdout_json_true` (probe prints JSON `true`).
+- **`dependencies.default_required_upstream_phase`** gates downstream work: an entity can't advance
+  until each of its upstreams reaches this phase.
+
+### 2. Choose each driver's `kind` — how it's dispatched
+
+| `kind` | dispatched as | use it for |
+|---|---|---|
+| `cli` | a subprocess of the argv (`shell=False`, no string-join) | mechanical commands — a build/test CLI, a tool you wrote |
+| `skill` | a fresh subagent that invokes the named skill | agentic work — e.g. an LLM authoring/transforming an artifact |
+| `specialist` | a fresh subagent with a domain-expert prompt | agentic work needing a specialist persona |
+| `pipeline` | macro-expanded into the adev sub-pipeline (`specify → review → plan → implement → validate`) | when a phase is itself a full adev build of one artifact |
+
+### 3. Implement the drivers (the work the engine never does)
+
+The contract **names** drivers; **you implement them.** The engine resolves the named driver for
+each `(entity_type, phase)` and dispatches it — an **unresolved or missing** driver **hard-stops**
+(`DRIVER_NOT_FOUND` / exec failure); it never substitutes a fallback.
+
+- **`cli` and probe commands:** `command[0]` must be runnable (on `PATH` or an absolute path). Write
+  a small CLI (e.g. a `migrate` script) or point at a real tool (`dbt`, your build script). It
+  receives the substituted argv and signals success by exit code (and, for a `stdout_json_true`
+  probe, by printing JSON `true`).
+- **`skill` / `specialist`:** provide that skill/specialist in your project; the orchestrator
+  dispatches a fresh subagent for it.
+- **Credentials by name only** — reference env-var *names* in driver config, never an inlined value.
+
+### 4. Wire the bootstrap drivers (enumerate + lineage + backend)
+
+`migrate-bootstrap` builds the entity set and `depends_on` edges *before* orchestration. It reads a
+**bootstrap config** referencing three things, all **required** — a missing key fails fast with
+`CONFIG_INCOMPLETE` (exit 2), naming the first one:
+
+```python
+{
+  "charter": "my-migration",
+  "enumerate_driver": "my_project.drivers:make_enumerate_driver",   # "module:function"
+  "lineage_driver":   "my_project.drivers:make_lineage_driver",
+  "backend":          {"backend": "json"},                          # json (adev-native) | beads
+}
+```
+
+- **`enumerate_driver`** → a callable that emits your candidate entities — each an
+  `EntityRecord(id="<entity_type>:<slug>", entity_type=..., upstreams=[...])`.
+- **`lineage_driver`** → a callable that derives each entity's upstreams (the `depends_on` edges).
+- **`backend`** → the `BackendConfig` for the task backend (`json` = adev-native, or `beads`).
+
+`migrate-bootstrap` dispatches these — it never enumerates or derives lineage itself. For a complete
+worked enumerate/lineage pair over a real dbt tree, see
+`skills/migrate-bootstrap/tests/fixtures/eval_charter_config.py`.
+
+### 5. Validate before you run
+
+```bash
+# Load + normalize the contract through the engine's own loader (raises on an invalid contract):
+python - <<'PY'
+import sys; sys.path.insert(0, ".context-index/scripts/engine")
+from phase_contract import load_contract, skill_by_phase
+c = load_contract(".context-index/scripts", "contracts/migration-phases.yaml")
+print("ok:", c["schema"], "| drivers:", len(skill_by_phase(c)))
+PY
+# …and/or rely on the installed `migration-contract-reviewer` at /adev:review-specs.
+```
+
+A contract that validates **plus** drivers that resolve = a runnable migration: `/migrate-bootstrap`
+registers the entities + edges, then `/migrate-orchestrate` walks each entity through its phases.
+
+---
+
 ## Configuring your own reviewers and validation checks
 
 The extension installs **read-only** governance through `provides.governance` — two
