@@ -24,6 +24,7 @@ source-manifest:
     - extensions/data-migration/engine/backends/tests/test_conformance_beads.py
     - extensions/data-migration/engine/backends/tests/test_factory.py
   computed-at: "2026-06-03T20:44:01.815Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract
@@ -74,7 +75,7 @@ Not applicable.
 - [ ] `upsert_status`/`set_blocked_reason` set/replace the `phase:`/`phase-state:`/`blocked-reason:` labels idempotently.
 - [ ] The adapter **passes the adapter-conformance suite** unchanged (same suite the fake + adev-native pass).
 - [ ] `br` is invoked through an **injectable wrapper** so tests run against a fake invoker (no real `br` needed in CI); a missing `br` at runtime → `STATUS_SINK_UNAVAILABLE` (exit 2).
-- [ ] Entity ids and label values are **validated (against `<entity_type>:<slug>` / the enumerated label sets) BEFORE insertion into the `br` argv array** — no unvalidated string reaches the invoker (blocks flag-injection like an id beginning with `--`, even under `shell=False`). `BACKEND_PROJECTION_ERROR` suffix truncated to 128 chars.
+- [ ] Entity ids and label values are **validated BEFORE insertion into the `br` argv array** — no unvalidated string reaches the invoker (blocks flag-injection like a value beginning with `--`, even under `shell=False`). Entity ids are checked against `<entity_type>:<slug>`; `state`/`reason` against their enumerated sets; and `phase` (open/contract-defined, not a closed enum) against a **safe label-token form** (leading alphanumeric, then word-ish chars, bounded length) — a non-conforming `phase` fails fast with `INVALID_STATE` (exit 2). `BACKEND_PROJECTION_ERROR` suffix truncated to 128 chars.
 - [ ] **Fixture-target (charter contract):** against a fake `br` invoker, the adapter round-trips the `adev-migrations-eval` entity set + `stg_* → order_summary` edges (register → list → sync_edges → list); a re-run is a no-op.
 - [ ] All quality gates pass; no constitutional violations.
 
@@ -107,4 +108,5 @@ Not applicable.
 | `br` not on PATH (adapter selected) | Fail fast | `STATUS_SINK_UNAVAILABLE` (exit 2) |
 | `br` invocation fails | Surface code only | `BACKEND_PROJECTION_ERROR` (exit 2) |
 | Non-enumerated state/reason | Fail fast | `INVALID_STATE` (exit 2) |
+| `phase` not a safe label token (empty, leading `-`, unsafe chars) | Fail fast (before argv) | `INVALID_STATE` (exit 2) |
 | Entity id malformed | Fail fast | `INVALID_ENTITY_ID` (exit 2) |

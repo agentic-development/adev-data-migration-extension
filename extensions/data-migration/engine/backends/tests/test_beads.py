@@ -210,6 +210,48 @@ def test_upsert_status_rejects_state_outside_enum():
     assert exc.value.exit_code == 2
 
 
+def test_upsert_status_rejects_flag_like_phase():
+    # SEC: `phase` is a label value spliced into the `phase:<phase>` label that
+    # is reconciled into the `br` argv. The spec (AC) requires all label values
+    # validated BEFORE argv — blocking flag-injection like a value beginning with
+    # `--`, even under shell=False. `state`/`reason` are enum-validated; `phase`
+    # (contract-defined, not a closed enum) must be charset-validated.
+    fake = FakeBr()
+    be = BeadsBackend(invoker=fake)
+    be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+    calls_before = len(fake.call_log)
+    with pytest.raises(BackendError) as exc:
+        be.upsert_status("model:stg_orders", "--force", "done")
+    assert exc.value.code == INVALID_STATE
+    assert exc.value.exit_code == 2
+    # No unvalidated string reached the invoker as a label mutation.
+    mutations = [
+        c for c in fake.call_log[calls_before:]
+        if c[:2] in (["label", "add"], ["label", "remove"])
+    ]
+    assert mutations == []
+
+
+def test_upsert_status_rejects_unsafe_phase_charset():
+    fake = FakeBr()
+    be = BeadsBackend(invoker=fake)
+    be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+    for bad in ("phase with spaces", "a;b", "", "x\ty", "-leading-dash"):
+        with pytest.raises(BackendError) as exc:
+            be.upsert_status("model:stg_orders", bad, "done")
+        assert exc.value.code == INVALID_STATE
+
+
+def test_upsert_status_accepts_uppercase_contract_phase():
+    # Real contract phase names are uppercase (ENUMERATE/LOAD/GENERATE/...); the
+    # guard must accept them (and lowercase) — only unsafe tokens are rejected.
+    fake = FakeBr()
+    be = BeadsBackend(invoker=fake)
+    be.register_entities([EntityRecord(id="model:stg_orders", entity_type="model")])
+    be.upsert_status("model:stg_orders", "GENERATE", "done")
+    assert "phase:GENERATE" in fake.epics["model:stg_orders"]["labels"]
+
+
 def test_set_blocked_reason_enumerated_and_rejection_and_clear():
     fake = FakeBr()
     be = BeadsBackend(invoker=fake)

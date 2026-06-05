@@ -34,6 +34,7 @@ NAME (see ``factory._make_beads``), never an inlined token.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Set, Tuple
 
@@ -54,6 +55,34 @@ from .types import (
 
 _VALID_STATES = {s.value for s in PhaseState}
 _VALID_REASONS = {r.value for r in BlockedReason}
+
+# `state` and `reason` are closed enums (validated above), but a `phase` name is
+# contract-defined and open, yet it still becomes the value of a `phase:<phase>`
+# label that is reconciled into the `br` argv. The spec requires every label
+# value validated BEFORE argv so no unvalidated string reaches the invoker —
+# blocking flag-injection like a value beginning with `-`, even under
+# shell=False. Validate `phase` as a safe label token: a leading alphanumeric
+# then word-ish chars, bounded length. Contract phases (e.g. ENUMERATE, LOAD,
+# generate_target) pass; spaces, separators, and leading `-` do not.
+_PHASE_LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$")
+_PHASE_ECHO_LIMIT = 128
+
+
+def _validate_phase_label(phase: str) -> None:
+    """Reject a ``phase`` that is not a safe ``br`` label token.
+
+    Raises ``BackendError(INVALID_STATE, ...)`` (exit 2) — the adapter's
+    fail-fast code for a label value outside its allowed form — echoing the
+    offending value bounded to 128 chars so the failure is visible but bounded.
+    """
+
+    if (
+        not isinstance(phase, str)
+        or len(phase) > _PHASE_ECHO_LIMIT
+        or not _PHASE_LABEL_RE.match(phase)
+    ):
+        echo = "" if not isinstance(phase, str) else phase[:_PHASE_ECHO_LIMIT]
+        raise BackendError(INVALID_STATE, echo)
 
 # Label prefixes. Format mirrors the adev-native projection tokens, but here each
 # is a distinct beads label rather than a token packed into a notes field.
@@ -296,6 +325,7 @@ class BeadsBackend:
         validate_entity_id(entity_id)
         if state not in _VALID_STATES:
             raise BackendError(INVALID_STATE, state)
+        _validate_phase_label(phase)
 
         board_id = self._require_epic(entity_id)
         labels = self._labels_of(board_id)
