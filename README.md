@@ -42,12 +42,23 @@ payloads — the engine ships out-of-band. Both steps are required for a runnabl
 - **Node.js ≥ 18** — adev interop and the adev-native task-backend bridge.
 - *(optional)* **beads (`br`)** — only if you choose the beads task backend instead of the
   adev-native one.
+- **An adev-initialized project** — the consumer must already have a `.context-index/` (at minimum
+  `.context-index/manifest.yaml`). Both install steps *stamp/extend* it; **neither creates it**. If
+  the project isn't on adev yet, run `/adev:init` (`--brownfield` over existing code) **first** — see
+  the walkthroughs below.
 
 ---
 
 ## Installation — the two scripts
 
 Run both from your migration project's root (referred to below as `<project-root>`).
+
+> **Prerequisite:** the project must already be adev-initialized (`.context-index/manifest.yaml`
+> present). Both steps below fail fast otherwise — `adev extension install` errors trying to stamp a
+> missing `.context-index/manifest.yaml`, and `install-engine.sh` exits `NO_CONTEXT_INDEX`. If you're
+> starting from a project that doesn't use adev yet, run `/adev:init` (`--brownfield`) first — see the
+> [new-project](#use-in-a-new-migration-project-greenfield) and
+> [existing-project](#add-to-an-existing-migration-project-brownfield) walkthroughs.
 
 ### Step 1 — install the extension surfaces
 

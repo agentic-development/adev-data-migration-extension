@@ -19,6 +19,13 @@ Installing this extension is **two steps**, because adev's install machinery has
 no channel for arbitrary script payloads. The two steps deliver disjoint halves
 of the extension, and **both are required** for a runnable migration capability.
 
+> **Prerequisite — the consumer must already be an adev project.** Both steps
+> require an existing `.context-index/manifest.yaml`; neither creates it. `adev
+> extension install` stamps that manifest (it errors with `ENOENT` if it's
+> missing), and `install-engine.sh` exits `NO_CONTEXT_INDEX` without it. If the
+> project isn't on adev yet, run `/adev:init` (`--brownfield` over existing code)
+> **before** step 1.
+
 ### Step 1 — `adev extension install`
 
 ```bash
@@ -149,16 +156,25 @@ small legacy → dbt migration project used to dogfood the extension end to end.
 cp -R fixtures/adev-migrations-eval /tmp/eval-consumer
 cd /tmp/eval-consumer
 
-# 1. Install the extension's provides.* surfaces (skills + domain + governance + samples).
-adev extension install <path-to>/extensions/data-migration   # stamps .context-index/
+# 1. Initialize adev over the consumer FIRST — the fixture is not yet an adev
+#    project. Both install steps below REQUIRE a pre-existing
+#    .context-index/manifest.yaml and neither creates it: `adev extension install`
+#    errors with ENOENT on the missing manifest, and install-engine.sh exits
+#    NO_CONTEXT_INDEX. Run the /adev:init skill with --brownfield from this
+#    directory to scaffold .context-index/ without disturbing the code.
 
-# 2. Bootstrap the engine + helper scripts + phase-contract template.
+# 2. Install the extension's provides.* surfaces (skills + domain + governance +
+#    samples). This STAMPS the manifest created in step 1 — it does not create
+#    .context-index/.
+adev extension install <path-to>/extensions/data-migration
+
+# 3. Bootstrap the engine + helper scripts + phase-contract template.
 bash <path-to>/extensions/data-migration/bin/install-engine.sh /tmp/eval-consumer
 
 # The engine is now runnable from the consumer's scripts dir:
 python /tmp/eval-consumer/.context-index/scripts/engine/next_action.py --help
 
-# 3. Adapt contracts/migration-phases.yaml to your entities + drivers, then
+# 4. Adapt contracts/migration-phases.yaml to your entities + drivers, then
 #    drive the migration with the installed skills:
 #      /migrate-bootstrap     # enumerate → lineage → inventory → register entities
 #      /migrate-orchestrate   # walk each entity through its phases (probe → dispatch)

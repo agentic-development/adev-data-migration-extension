@@ -14,12 +14,12 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "e746d3c"
+  sha: "658f4ba"
   files:
     - extensions/data-migration/README.md
     - extensions/data-migration/bin/install-engine.sh
     - extensions/data-migration/tests/test_install_engine.py
-  computed-at: "2026-06-04T00:26:36.495Z"
+  computed-at: "2026-06-05T16:53:08.699Z"
 ---
 
 ## Behavioral Contract
