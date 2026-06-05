@@ -14,7 +14,7 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "5d1a067"
+  sha: "c87678c"
   files:
     - extensions/data-migration/engine/backends/__init__.py
     - extensions/data-migration/engine/backends/adev_board_bridge.mjs
@@ -25,8 +25,7 @@ source-manifest:
     - extensions/data-migration/engine/backends/tests/test_adev_native.py
     - extensions/data-migration/engine/backends/tests/test_conformance_adev_native.py
     - extensions/data-migration/engine/backends/tests/test_factory.py
-  computed-at: "2026-06-03T20:19:42.082Z"
-drift_detected: true
+  computed-at: "2026-06-05T12:44:48.552Z"
 ---
 
 ## Behavioral Contract

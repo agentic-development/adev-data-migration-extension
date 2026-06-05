@@ -14,14 +14,13 @@ charter-revision: 5
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "2704838"
+  sha: "ddbd60e"
   files:
     - extensions/data-migration/engine/lifecycle_errors.py
     - extensions/data-migration/engine/next_action.py
     - extensions/data-migration/engine/tests/test_next_action.py
     - extensions/data-migration/engine/tests/test_next_action_fixture_target.py
-  computed-at: "2026-06-03T21:57:55.967Z"
-drift_detected: true
+  computed-at: "2026-06-05T12:44:48.629Z"
 ---
 
 ## Behavioral Contract

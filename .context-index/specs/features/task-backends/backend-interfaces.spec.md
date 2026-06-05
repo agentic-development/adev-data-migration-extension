@@ -14,7 +14,7 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "07514c6"
+  sha: "c432e73"
   files:
     - extensions/data-migration/engine/backends/__init__.py
     - extensions/data-migration/engine/backends/conformance.py
@@ -22,14 +22,12 @@ source-manifest:
     - extensions/data-migration/engine/backends/factory.py
     - extensions/data-migration/engine/backends/fake.py
     - extensions/data-migration/engine/backends/roles.py
-    - extensions/data-migration/engine/backends/tests/__init__.py
     - extensions/data-migration/engine/backends/tests/test_conformance_fake.py
     - extensions/data-migration/engine/backends/tests/test_factory.py
     - extensions/data-migration/engine/backends/tests/test_fake.py
     - extensions/data-migration/engine/backends/tests/test_types.py
     - extensions/data-migration/engine/backends/types.py
-  computed-at: "2026-06-03T19:52:15.790Z"
-drift_detected: true
+  computed-at: "2026-06-05T12:44:48.509Z"
 ---
 
 ## Behavioral Contract

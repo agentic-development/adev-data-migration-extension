@@ -14,7 +14,7 @@ charter-revision: 4
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "1c630d1"
+  sha: "0f37a00"
   files:
     - extensions/data-migration/engine/get_phase.py
     - extensions/data-migration/engine/lifecycle_errors.py
@@ -26,8 +26,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_lifecycle_log.py
     - extensions/data-migration/engine/tests/test_probe_phase.py
     - extensions/data-migration/engine/tests/test_stamp.py
-  computed-at: "2026-06-03T21:36:34.788Z"
-drift_detected: true
+  computed-at: "2026-06-05T12:44:48.668Z"
 ---
 
 ## Behavioral Contract

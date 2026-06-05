@@ -14,7 +14,7 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "9ef163a"
+  sha: "798685a"
   files:
     - extensions/data-migration/engine/backends/__init__.py
     - extensions/data-migration/engine/backends/beads.py
@@ -23,8 +23,7 @@ source-manifest:
     - extensions/data-migration/engine/backends/tests/test_beads.py
     - extensions/data-migration/engine/backends/tests/test_conformance_beads.py
     - extensions/data-migration/engine/backends/tests/test_factory.py
-  computed-at: "2026-06-03T20:44:01.815Z"
-drift_detected: true
+  computed-at: "2026-06-05T12:44:48.591Z"
 ---
 
 ## Behavioral Contract
