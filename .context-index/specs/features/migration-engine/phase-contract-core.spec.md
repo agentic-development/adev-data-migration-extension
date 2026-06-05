@@ -14,18 +14,17 @@ charter-revision: 5
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "67062b8"
+  sha: "043205f"
   files:
     - extensions/data-migration/contracts/migration-phases.yaml
     - extensions/data-migration/engine/path_safety.py
     - extensions/data-migration/engine/phase_contract.py
     - extensions/data-migration/engine/phase_contract_errors.py
     - extensions/data-migration/engine/pyproject.toml
-    - extensions/data-migration/engine/tests/__init__.py
     - extensions/data-migration/engine/tests/test_path_safety.py
     - extensions/data-migration/engine/tests/test_phase_contract.py
     - extensions/data-migration/engine/tests/test_reference_contract.py
-  computed-at: "2026-06-03T21:13:58.135Z"
+  computed-at: "2026-06-05T12:45:32.080Z"
 ---
 
 ## Behavioral Contract
