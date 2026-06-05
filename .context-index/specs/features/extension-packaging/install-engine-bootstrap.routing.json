@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "Explicit criteria, three named error codes, and test code given, but bash must mirror Python containment intent with no golden sample; checkpoint at RED."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 1,
+        "novelty": 0.4
+      },
+      "rationale": "Reimplementing realpath/commonpath symlink-escape containment in bash is fiddly with no bash precedent; security-relevant guard warrants a RED-phase review."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Mechanical idempotent refresh-in-place over engine-owned roots, single file, clear postcondition and test; agent can handle independently."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Test authoring following two established in-repo patterns (REPO_ROOT fixture-target, subprocess tmp-consumer); pattern application, single file."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "Doc-presence test pins structure, but the two-step contract and extension-points prose require synthesis across manifest, orientation, and constitution principles."
+    }
+  ]
+}

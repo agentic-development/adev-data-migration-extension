@@ -1,0 +1,39 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-06-03T14:53:21.030Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-06-03T14:53:21.096Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-03T14:55:30.558Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"map all phase_blocked reasons to state:blocked w/ reason verbatim; sync_edges topology-only by design.","ts":"2026-06-03T14:59:11.389Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"reason payload = enumerated code + bounded ids; BACKEND_PROJECTION_ERROR must not echo backend exception (creds).","ts":"2026-06-03T14:59:11.458Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"specify done vs in-progress determination (probe_phase or log position); align *_UNAVAILABLE naming.","ts":"2026-06-03T14:59:11.521Z"}
+{"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-03T14:59:11.604Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T22:24:09.421Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T22:26:34.589Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T22:26:34.632Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T22:26:34.676Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T22:26:34.717Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T22:26:34.758Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T22:26:53.562Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T22:28:38.317Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"1","status":"in_progress","notes":null,"ts":"2026-06-03T22:30:27.253Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"1","status":"done","notes":"Status + blocked-reason projector via StatusSink; 8 status tests green","ts":"2026-06-03T22:33:45.566Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"in_progress","notes":null,"ts":"2026-06-03T22:33:45.568Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"2","status":"done","notes":"Edge convergence via sync_edges (topology only); 2 edge tests green","ts":"2026-06-03T22:34:20.605Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"in_progress","notes":null,"ts":"2026-06-03T22:34:20.607Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"3","status":"done","notes":"Idempotent project(): no-op on unchanged; selective per-entity mutation; 2 tests green","ts":"2026-06-03T22:34:36.493Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"4","status":"in_progress","notes":null,"ts":"2026-06-03T22:34:43.476Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"4","status":"done","notes":"project_status CLI: argv + --dry-run + JSON summary + error mapping; 7 tests green","ts":"2026-06-03T22:37:43.582Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"5","status":"in_progress","notes":null,"ts":"2026-06-03T22:37:43.585Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/backend-status-projection.plan.md","task_id":"5","status":"done","notes":"Fixture-target projection over eval set; concrete calls + re-run no-op; 4 tests green","ts":"2026-06-03T22:38:41.943Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T22:39:22.094Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T22:40:31.947Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha 0f3de65","ts":"2026-06-03T22:41:33.123Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 9 acceptance criteria satisfied; tests strict against FakeBackend call_log","ts":"2026-06-03T22:41:33.186Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"principles 2/3/4/6 honored; single-writer; backend-agnostic; no credential leak","ts":"2026-06-03T22:41:33.247Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-8-boundaries","severity":"warning","verdict":"PASS","notes":"no governance/boundaries.yaml - no rules configured","ts":"2026-06-03T22:41:33.310Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-9-transition-gates","severity":"warning","verdict":"PASS","notes":"no governance transitions configured - skipped","ts":"2026-06-03T22:41:33.373Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-11-visual-verification","severity":"warning","verdict":"PASS","notes":"no UI files - CLI/library only - not applicable","ts":"2026-06-03T22:41:33.435Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T22:42:43.983Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-05T12:21:36.923Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"Dependency declared+resolvable (task-backends validated); one-way idempotent projection clean","ts":"2026-06-05T12:25:34.266Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"Error surfaces code/type only, never raw backend exception; 1 suggestion","ts":"2026-06-05T12:25:34.313Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"WARNING: blocked-reason enum is implicit shared contract across 3 specs; 4th reason -> INVALID_STATE","ts":"2026-06-05T12:25:34.358Z"}
+{"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:26:33.811Z"}

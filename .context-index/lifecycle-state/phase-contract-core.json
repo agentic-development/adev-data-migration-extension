@@ -1,0 +1,42 @@
+{
+  "spec": ".context-index/specs/features/migration-engine/phase-contract-core.spec.md",
+  "milestone": "v1",
+  "status": "completed",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T20:50:22.276Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:55:56.519Z",
+      "verdict": "plan-created",
+      "notes": "4 tasks; epic-4; YAML-parser decision flagged"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:05:14.914Z",
+      "verdict": "2 auto, 2 assisted"
+    },
+    {
+      "name": "implement",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:15:41.756Z",
+      "verdict": "all-tasks-complete",
+      "notes": "4 tasks; PyYAML; 111 pass/18 skip; epic-4 closed"
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:20:12.476Z",
+      "verdict": "PASS"
+    }
+  ],
+  "started": "2026-06-03T20:50:22.196Z",
+  "updated": "2026-06-03T21:20:12.476Z"
+}

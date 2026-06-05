@@ -1,0 +1,28 @@
+# Project-owned quality gates for THIS repo (software domain).
+#
+# Overrides the bundled `software` starter's `npm test` default: this repo is a
+# Python (stdlib + PyYAML) engine plus Node stampers, so the authoritative gates
+# are the constitution's `pytest -q` and `ruff check .` (see CLAUDE.md → Quality
+# Gates). `adev domain load-gates` merges this file on top of the bundled domain
+# gates, so these entries win.
+#
+# Invocation notes for this repo:
+#   - pytest is not on PATH; it runs via the uv-managed .venv interpreter.
+#     The root pytest.ini sets `testpaths = extensions/data-migration` and
+#     `--import-mode=importlib`, so a bare `-q` collects every suite (391 tests)
+#     and excludes the fixtures/ submodule.
+#   - ruff resolves from PATH (global). Scope it to the shipped extension to skip
+#     the vendored adev-migrations-eval submodule.
+gates:
+  # Reuse the bundled `quality-gate` id so this entry OVERRIDES the starter's
+  # `npm test` rather than running alongside it.
+  - id: quality-gate
+    description: "Python engine + skills + packaging test suite (pytest)"
+    command: [".venv/bin/python", "-m", "pytest", "-q"]
+    severity: error
+    tier: fast
+  - id: quality-gate-lint
+    description: "Ruff lint over the shipped extension"
+    command: ["ruff", "check", "extensions/data-migration"]
+    severity: error
+    tier: fast

@@ -1,0 +1,42 @@
+{
+  "spec": ".context-index/specs/features/task-backends/adev-native-adapter.spec.md",
+  "milestone": "v1",
+  "status": "completed",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T19:58:29.520Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current; Implement Pipeline"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:03:22.600Z",
+      "verdict": "plan-created",
+      "notes": "6 tasks; epic-2"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:04:39.064Z",
+      "verdict": "4 auto, 2 assisted"
+    },
+    {
+      "name": "implement",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:27:04.991Z",
+      "verdict": "all-tasks-complete",
+      "notes": "6 tasks; 71 tests pass; epic-2 closed"
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "timestamp": "2026-06-03T20:31:15.876Z",
+      "verdict": "PASS"
+    }
+  ],
+  "started": "2026-06-03T19:58:23.215Z",
+  "updated": "2026-06-03T20:31:15.876Z"
+}

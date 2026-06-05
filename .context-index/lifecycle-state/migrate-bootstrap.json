@@ -1,0 +1,42 @@
+{
+  "spec": ".context-index/specs/features/migration-skills/migrate-bootstrap.spec.md",
+  "milestone": "v1",
+  "status": "completed",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T23:04:50.673Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:09:17.737Z",
+      "verdict": "plan-created",
+      "notes": "7 tasks; epic-16"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:10:38.958Z",
+      "verdict": "6 auto, 1 assisted"
+    },
+    {
+      "name": "implement",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:24:59.005Z",
+      "verdict": "all-tasks-complete",
+      "notes": "7 tasks; 33 skill tests pass; epic-16 closed"
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "timestamp": "2026-06-03T23:27:56.074Z",
+      "verdict": "PASS"
+    }
+  ],
+  "started": "2026-06-03T23:04:50.584Z",
+  "updated": "2026-06-03T23:27:56.074Z"
+}

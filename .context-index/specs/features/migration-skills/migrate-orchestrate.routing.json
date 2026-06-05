@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Pure stdlib dispatch-set function over parsed CLI JSON; covered by Acceptance 1-2, single module, strong migrate-bootstrap helper precedent."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Probe-skip, record-by-re-read and unresolved->DRIVER_NOT_FOUND are spelled out in Acceptance 5-6 and the error table; pure helper logic in one file."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Security-sensitive: prompt-injection sanitization, PATH_ESCAPE and credentials-by-name composed with driver-kind routing warrant a RED-phase checkpoint."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.4,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Most intricate AC (resumable one-substep-per-turn macro, route-skip, blocked-at-step); no direct sample, so checkpoint the test before implementation."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Loop-control, parallel cap, dry-run, until and summary are enumerated function-by-function in Acceptance 8-10; mechanical helper additions."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "SKILL.md authored from the near-identical migrate-bootstrap template with a structural-lint test; required sections fully enumerated."
+    },
+    {
+      "task_id": "t7",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Charter-mandated end-to-end fixture acceptance wiring all engine CLIs + helper + bootstrap seeding; integration path needs inference, so checkpoint."
+    }
+  ]
+}

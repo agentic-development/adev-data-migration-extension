@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "Named error codes are mechanical with backends/errors.py as a direct precedent; well-specified PATH_ESCAPE + bounded-echo behaviors; 4 new files in one module, no boundary crossings. Symlink/O_NOFOLLOW guard is the only sensitive bit."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 1,
+        "novelty": 0.4
+      },
+      "rationale": "Carries an unresolved REQUIRES-HUMAN-APPROVAL parse-dependency decision (PyYAML SafeLoader vs vendored parser) that crosses a constitutional dependency boundary; no sample and stdlib has no YAML parser. Pause for the dependency call before GREEN."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Fully specified: complete Error Cases table, one named code per rule, regexes, allowed-value sets, JSON summary shape, and parametrized tests. Deterministic rule enforcement over Task 2's normalized shape; modifies 2 files in one module."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "Charter non-negotiable fixture-target; authoring the reference contract requires modeling the legacy->dbt fixture into vendor-neutral entity types/phases (Principle 3) with judgment the spec does not fully prescribe. Worth a human checkpoint on the authored bindings."
+    }
+  ]
+}

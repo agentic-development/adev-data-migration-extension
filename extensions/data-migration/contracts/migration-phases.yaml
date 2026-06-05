@@ -1,0 +1,89 @@
+# Reference phase contract (migration-phases@1) for the adev-migrations-eval fixture.
+#
+# Fixture: a legacy CSV-batch pipeline (sources -> joins -> output) migrated to a
+# dbt + DuckDB project. This contract is the canonical test target for the
+# phase-contract loader/validator (charter "Fixture-target verification").
+#
+# Vendor neutrality (constitution Principle 3): NO source-system, cloud, or
+# target-framework concept appears as a field NAME or entity-type/phase NAME. The
+# only place a tool name surfaces is inside example `command` argv VALUES authored
+# for this specific fixture run — never as a schema concept. Tokens {entity},
+# {slug}, {entity_type} are substituted at runtime by the orchestrator (SEC-1), not
+# by the loader.
+
+schema: migration-phases@1
+
+entity_types:
+
+  # An ingestion pipeline: one per legacy source table (customers, orders,
+  # products). It is enumerated from the legacy config, its rows are loaded into
+  # the target warehouse, then the landed data is verified against the source.
+  ingestion_pipeline:
+    phases:
+      - name: ENUMERATE
+        driver:
+          name: enumerate_sources
+          kind: cli
+          command: ["migrate", "enumerate", "ingestion", "{slug}"]
+
+      - name: LOAD
+        probe:
+          kind: cli
+          command: ["migrate", "probe", "loaded", "{slug}"]
+          reached_when: exit_zero
+        driver:
+          name: load_source
+          kind: cli
+          command: ["migrate", "load", "{entity}", "{slug}"]
+
+      - name: VERIFY
+        probe:
+          kind: cli
+          command: ["migrate", "probe", "verified", "{slug}"]
+          reached_when: stdout_json_true
+        driver:
+          name: verify_landing
+          kind: cli
+          command: ["migrate", "verify", "{entity}", "{slug}"]
+
+  # A transformation pipeline: one per derived model (staging views, the marts
+  # summary). It models the source-to-target shape, generates the target
+  # transformation (e.g. a dbt model), builds it, and tests the result.
+  transformation_pipeline:
+    phases:
+      - name: MODEL
+        driver:
+          name: model_shape
+          kind: skill
+          command: ["migrate", "model", "{entity}", "{slug}"]
+
+      - name: GENERATE
+        driver:
+          name: generate_target
+          kind: skill
+          command: ["migrate", "generate", "dbt", "{entity}", "{slug}"]
+
+      - name: BUILD
+        probe:
+          kind: cli
+          command: ["migrate", "probe", "built", "{slug}"]
+          reached_when: exit_zero
+        driver:
+          name: build_target
+          kind: cli
+          command: ["dbt", "build", "--select", "{entity}"]
+
+      - name: TEST
+        probe:
+          kind: cli
+          command: ["migrate", "probe", "tested", "{slug}"]
+          reached_when: stdout_json_true
+        driver:
+          name: test_target
+          kind: cli
+          command: ["dbt", "test", "--select", "{entity}"]
+
+dependencies:
+  # A downstream transformation cannot start until its upstream ingestion has
+  # landed and verified its data. VERIFY is the gating phase in the ingestion enum.
+  default_required_upstream_phase: VERIFY

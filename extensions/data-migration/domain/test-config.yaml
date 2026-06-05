@@ -1,0 +1,17 @@
+# Migration test config: permitted test tools + gaming-detection thresholds.
+#
+# Vendor-neutral. permitted_tools are the neutral runners a migration project uses for its
+# parity / data-quality suites. skip_patterns let gaming-detection flag silently disabled tests.
+permitted_tools:
+  - "pytest"
+  - "node:test"
+
+max_test_file_size: 1048576
+
+skip_patterns:
+  - "@pytest.mark.skip"
+  - "@pytest.mark.skipif"
+  - "pytest.skip\\("
+  - "test.skip\\("
+  - "it.skip\\("
+  - "enabled: false"

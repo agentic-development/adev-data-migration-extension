@@ -1,0 +1,11 @@
+# Migration quality gates.
+#
+# Vendor-neutral: the gate runs the project's test suite, which is where a migration project
+# wires its parity / data-quality checks (source-vs-target output comparison). The command is a
+# neutral argv (pytest) — a consumer overrides it for their runner without editing the engine.
+gates:
+  - id: migration-parity
+    description: "Run the migration test suite (parity and data-quality checks: source vs. migrated target output)."
+    command: ["pytest"]
+    severity: error
+    tier: fast

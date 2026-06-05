@@ -1,0 +1,49 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-06-03T14:53:20.895Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-06-03T14:53:20.962Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-03T14:55:30.459Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"FAIL","notes":"BLOCKER SA-5: per-edge required_upstream_phase unrepresentable in EntitySource/contract; remove terminal from blocked reasons; state exit-3 caught per-entity.","ts":"2026-06-03T14:59:11.103Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"max-entity-count guard; validate/bound upstream ids + cycle member list in output.","ts":"2026-06-03T14:59:11.171Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"FAIL","notes":"BLOCKER CON-6: per-edge override no schema backing; CON-4 align *_UNAVAILABLE names; state {from,to} edge shape + UNRESOLVED->no-driver.","ts":"2026-06-03T14:59:11.237Z"}
+{"event":"step_completed","step":"review","verdict":"FAIL","ts":"2026-06-03T14:59:11.323Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev2 re-review: prior blocker resolved; tagged-union/edge-shape/global-gate seams consistent.","ts":"2026-06-03T15:58:31.112Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: shell=False normative + propagated; charset/length/entity-cap/cycle bounds satisfied; no regressions.","ts":"2026-06-03T15:58:31.178Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev2 re-review: per-edge override removed; *_UNAVAILABLE aligned; naming/edge/status seams consistent; no code collisions.","ts":"2026-06-03T15:58:31.246Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T15:58:31.337Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"rev3 convention deltas: exit-code 0/1/2/3 coherent (not-probeable=unresolved=3); tolerated-fault output well-formed; no regressions.","ts":"2026-06-03T16:14:46.824Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"rev3: skipped[] lists line numbers not content; ids still bounded; not-probeable=exit3 is status-only. No new surface.","ts":"2026-06-03T16:14:46.871Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"rev3: exit-code space + tolerated-fault keys consistent across all 5 specs; no collisions.","ts":"2026-06-03T16:14:46.919Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T16:14:46.981Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T22:02:32.690Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.001Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.044Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.086Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.129Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.172Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"pending","notes":null,"ts":"2026-06-03T22:06:54.214Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T22:07:19.302Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T22:09:16.112Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"in_progress","notes":null,"ts":"2026-06-03T22:11:05.592Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-1","status":"done","notes":"Added DEPENDENCY_CYCLE, ENTITY_SET_TOO_LARGE, ENTITY_SOURCE_UNAVAILABLE (exit 2)","ts":"2026-06-03T22:12:34.359Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"in_progress","notes":null,"ts":"2026-06-03T22:12:34.361Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-2","status":"done","notes":"dependency_graph lib: edges, cap guard, DFS cycle, comparator, view fns","ts":"2026-06-03T22:15:20.540Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"in_progress","notes":null,"ts":"2026-06-03T22:15:20.542Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-3","status":"done","notes":"phase_ready frontier CLI (gated, sorted, idempotent)","ts":"2026-06-03T22:16:24.526Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"in_progress","notes":null,"ts":"2026-06-03T22:16:24.528Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-4","status":"done","notes":"phase_blocked classifier (3 reasons, precedence, counted sets)","ts":"2026-06-03T22:17:46.222Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-03T22:17:46.224Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-5","status":"done","notes":"phase_backlog CLI (ordered remaining chain + length)","ts":"2026-06-03T22:18:34.527Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"in_progress","notes":null,"ts":"2026-06-03T22:18:34.529Z"}
+{"event":"plan_task","plan":".context-index/specs/features/migration-engine/dependency-graph-and-frontier.plan.md","task_id":"task-6","status":"done","notes":"fixture-target frontier gate hold/release (stg_* -> order_summary)","ts":"2026-06-03T22:19:22.593Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T22:20:11.600Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T22:21:36.692Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha b007e6a; all 11 files committed","ts":"2026-06-03T22:22:29.779Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 12 acceptance criteria satisfied with strict tests (221 passed)","ts":"2026-06-03T22:22:29.823Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"backend-agnostic via EntitySource; fail-visible counted sets; bounded echo; snake_case/JSON CLIs","ts":"2026-06-03T22:22:29.865Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-8-boundaries","severity":"warning","verdict":"PASS","notes":"SKIP: no governance directory configured","ts":"2026-06-03T22:22:29.911Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-9-transition-gates","severity":"warning","verdict":"PASS","notes":"SKIP: no transitions configured","ts":"2026-06-03T22:22:29.953Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T22:23:22.217Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-05T12:21:36.830Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"Disjoint partition invariant testable; EntitySource keeps engine backend-agnostic","ts":"2026-06-05T12:25:34.127Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"Entity cap + cycle detection close DoS; ids bounded; 1 suggestion","ts":"2026-06-05T12:25:34.178Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"Reason set + precedence + edge shape consistent with projection spec","ts":"2026-06-05T12:25:34.222Z"}
+{"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:26:33.749Z"}

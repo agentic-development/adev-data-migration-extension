@@ -1,0 +1,42 @@
+{
+  "spec": ".context-index/specs/features/migration-engine/backend-status-projection.spec.md",
+  "milestone": "v1",
+  "status": "completed",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T22:23:44.964Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:27:07.186Z",
+      "verdict": "plan-created",
+      "notes": "5 tasks; epic-14"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:28:09.586Z",
+      "verdict": "5 auto-agent"
+    },
+    {
+      "name": "implement",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:40:07.156Z",
+      "verdict": "all-tasks-complete",
+      "notes": "5 tasks; 243 pass/18 skip; epic-14 closed"
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:43:11.264Z",
+      "verdict": "PASS"
+    }
+  ],
+  "started": "2026-06-03T22:23:44.901Z",
+  "updated": "2026-06-03T22:43:11.264Z"
+}

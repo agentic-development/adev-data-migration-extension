@@ -1,0 +1,48 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-06-03T17:52:25.927Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-06-03T17:52:26.011Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-03T17:52:39.459Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.250Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.296Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.338Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T17:55:52.394Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T22:43:47.052Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"1","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.258Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"2","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.260Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"3","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.260Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"4","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.261Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"5","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.261Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"6","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.261Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"7","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.261Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"8","status":"pending","notes":null,"ts":"2026-06-03T22:47:10.262Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T22:47:29.821Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T22:49:21.887Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-1","status":"in_progress","notes":null,"ts":"2026-06-03T22:50:58.029Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-1","status":"done","notes":"Migration charter-template.md; vendor-neutral; phase-contract pointer","ts":"2026-06-03T22:52:10.050Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-2","status":"in_progress","notes":null,"ts":"2026-06-03T22:52:16.270Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-2","status":"done","notes":"Migration spec-template.md with required Fixture-Target slot","ts":"2026-06-03T22:53:09.294Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-3","status":"in_progress","notes":null,"ts":"2026-06-03T22:53:19.584Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-3","status":"done","notes":"reviewers.yaml: stamped severities + seam reviewer; validated vs adev merge contract","ts":"2026-06-03T22:54:44.187Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-4","status":"in_progress","notes":null,"ts":"2026-06-03T22:54:50.238Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-4","status":"done","notes":"gates.yaml + verification.yaml; vendor-neutral; adev-parser-valid","ts":"2026-06-03T22:55:32.253Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-03T22:55:38.335Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-5","status":"done","notes":"gate-config.yaml + test-config.yaml; vendor-neutral","ts":"2026-06-03T22:56:23.803Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-6","status":"in_progress","notes":null,"ts":"2026-06-03T22:56:31.068Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-6","status":"done","notes":"conftest + recognized-files + yaml completeness sweep","ts":"2026-06-03T22:57:25.500Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-7","status":"in_progress","notes":null,"ts":"2026-06-03T22:57:35.984Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-7","status":"done","notes":"no-degradation merge emulation + all-markdown vendor sweep","ts":"2026-06-03T22:58:17.983Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-8","status":"in_progress","notes":null,"ts":"2026-06-03T22:58:30.675Z"}
+{"event":"plan_task","plan":".context-index/specs/features/domain/data-migration-domain-profile.plan.md","task_id":"task-8","status":"done","notes":"fixture-target round-trip: live adev domain resolve -> data-migration","ts":"2026-06-03T23:00:27.302Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-03T23:01:31.276Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-03T23:02:41.647Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha d28c2ab; 7 files git-tracked","ts":"2026-06-03T23:03:40.245Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"7 recognized files; reviewers stamp (blocker caps, seam codes); templates vendor-neutral; fixture-target renders","ts":"2026-06-03T23:03:40.315Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"vendor-neutral (P3); creds-by-name; no AI attribution; autonomous boundary (tests/profile)","ts":"2026-06-03T23:03:40.380Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-03T23:04:25.637Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-05T12:21:39.567Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"Contracts sound; module boundaries respected. 1 suggestion (SA-1: canonical error codes in Error Cases table). 0 blockers, 0 warnings.","ts":"2026-06-05T12:23:12.790Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"Config/template artifact, no network surface. Stray-secret hygiene already handled. 1 suggestion (SEC-1: credentials-by-name in shipped templates). 0 blockers, 0 warnings.","ts":"2026-06-05T12:23:12.792Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"Naming/terminology/domain-model consistent with charter + constitution. domain:software vs extends:data-engineering reconciled in charter. 0 findings.","ts":"2026-06-05T12:23:12.793Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"blocker","verdict":"PASS","notes":"Contracts sound; module boundaries respected (install+engine Out of Scope). 1 suggestion (SA-1). 0 blockers, 0 warnings.","revision":2,"ts":"2026-06-05T12:24:16.907Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"blocker","verdict":"PASS","notes":"Config/template artifact, no network surface. Stray-secret hygiene handled. 1 suggestion (SEC-1). 0 blockers, 0 warnings.","revision":2,"ts":"2026-06-05T12:24:16.909Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"blocker","verdict":"PASS","notes":"Naming/terminology/domain-model consistent. domain:software vs extends:data-engineering reconciled in charter. 0 findings.","revision":2,"ts":"2026-06-05T12:24:16.910Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-05T12:24:26.798Z"}

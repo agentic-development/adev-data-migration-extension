@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 1,
+        "novelty": 0.4
+      },
+      "rationale": "Novel Node<->Python board bridge with no in-repo .mjs precedent; small blast radius but design decisions (JSON-line protocol, error boundary) warrant a RED-phase checkpoint."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Well-specified EntityRegistrar mirroring fake.py semantics, but it is the first role composed over the new bridge; checkpoint after tests to confirm the seam."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Read-only list_entities reconstruction from links; precise spec, fake.py reference, single-file change."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "StatusSink upsert/blocked/sync_edges fully enumerated with fake.py convergence reference; single-file change in one module."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Mechanical named-error mapping per the Error Cases table and errors.py convention; suffix truncation bound explicit."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Factory wiring plus conformance reuse; test_conformance_fake.py and test_factory.py are near-direct templates; fixture round-trip precisely specified."
+    }
+  ]
+}

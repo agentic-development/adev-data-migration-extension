@@ -17,6 +17,7 @@ __pycache__/
 # adev ephemeral artifacts (gitignored by convention)
 .context-index/sessions/
 .context-index/hygiene/
+.context-index/packets/
 .context-index/_tmp/
 .context-index/.execution-state.json
 .context-index/.reminder-counter

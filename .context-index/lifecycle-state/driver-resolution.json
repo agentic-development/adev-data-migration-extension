@@ -1,0 +1,42 @@
+{
+  "spec": ".context-index/specs/features/migration-engine/driver-resolution.spec.md",
+  "milestone": "v1",
+  "status": "completed",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-03T21:42:09.304Z",
+      "verdict": "PASS_WITH_NOTES",
+      "notes": "review current"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:47:01.509Z",
+      "verdict": "plan-created",
+      "notes": "7 tasks; epic-6"
+    },
+    {
+      "name": "route",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:48:05.633Z",
+      "verdict": "7 auto-agent"
+    },
+    {
+      "name": "implement",
+      "status": "completed",
+      "timestamp": "2026-06-03T21:59:19.071Z",
+      "verdict": "all-tasks-complete",
+      "notes": "7 tasks; 184 pass/18 skip; epic-6 closed"
+    },
+    {
+      "name": "validate",
+      "status": "completed",
+      "timestamp": "2026-06-03T22:02:02.685Z",
+      "verdict": "PASS"
+    }
+  ],
+  "started": "2026-06-03T21:42:09.230Z",
+  "updated": "2026-06-03T22:02:02.685Z"
+}

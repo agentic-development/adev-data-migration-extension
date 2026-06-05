@@ -1,0 +1,37 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-06-03T17:52:26.077Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-06-03T17:52:26.159Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-03T17:52:39.582Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.460Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.507Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"5-spec suite review: conforms to engine/backends contracts + install-channel; notes folded.","ts":"2026-06-03T17:55:52.559Z"}
+{"event":"step_completed","step":"review","verdict":"PASS","ts":"2026-06-03T17:55:52.619Z"}
+{"event":"lifecycle_step","step":"plan","status":"started","ts":"2026-06-03T23:54:07.663Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-1","status":"pending","notes":null,"ts":"2026-06-03T23:56:59.912Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-2","status":"pending","notes":null,"ts":"2026-06-03T23:56:59.976Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-3","status":"pending","notes":null,"ts":"2026-06-03T23:57:00.043Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-4","status":"pending","notes":null,"ts":"2026-06-03T23:57:00.108Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-5","status":"pending","notes":null,"ts":"2026-06-03T23:57:00.173Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-1","status":"pending","notes":null,"ts":"2026-06-03T23:57:00.238Z"}
+{"event":"step_completed","step":"plan","verdict":"PASS","ts":"2026-06-03T23:57:20.269Z"}
+{"event":"lifecycle_step","step":"implement","status":"started","ts":"2026-06-03T23:59:23.561Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-1","status":"in_progress","notes":null,"ts":"2026-06-04T00:01:03.831Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-1","status":"done","notes":"Reference phase-contract golden sample (migration-phases@1)","ts":"2026-06-04T00:02:15.107Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-2","status":"in_progress","notes":null,"ts":"2026-06-04T00:02:15.110Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-2","status":"done","notes":"Manifest scaffold: name/version/requires + skills + domain-profile (extends data-engineering)","ts":"2026-06-04T00:02:45.023Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-3","status":"in_progress","notes":null,"ts":"2026-06-04T00:02:45.026Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-3","status":"done","notes":"Read-only governance: 2 reviewers (review.yaml) + parity quality-gate (validate.yaml, argv command)","ts":"2026-06-04T00:03:24.852Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-4","status":"in_progress","notes":null,"ts":"2026-06-04T00:03:24.855Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-4","status":"done","notes":"5 deterministic tests (schema, skills/domain, governance, engine-absence, sample); wired provides.samples","ts":"2026-06-04T00:04:47.154Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-5","status":"in_progress","notes":null,"ts":"2026-06-04T00:04:47.157Z"}
+{"event":"plan_task","plan":".context-index/specs/features/extension-packaging/extension-manifest.plan.md","task_id":"task-5","status":"done","notes":"Install dry-run + fixture-target tests (7/7 pass, fixture untouched, installed_extensions stamped)","ts":"2026-06-04T00:07:47.173Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-04T00:09:01.775Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-04T00:10:25.691Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha b02f9bf; all 3 files committed","ts":"2026-06-04T00:11:17.428Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"all 8 acceptance criteria satisfied; 7 tests verify schema/wiring/engine-absence/install/fixture-target","ts":"2026-06-04T00:11:17.493Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"install-channel constraint honored; engine out of provides.*; governance read-only; no credential literals","ts":"2026-06-04T00:11:17.557Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-04T00:11:59.916Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-05T12:21:54.911Z"}
+{"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS_WITH_NOTES","notes":null,"ts":"2026-06-05T12:23:47.810Z"}
+{"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":null,"ts":"2026-06-05T12:23:47.858Z"}
+{"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":null,"ts":"2026-06-05T12:23:47.906Z"}
+{"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:24:35.166Z"}

@@ -1,0 +1,98 @@
+# adev-extension.yaml — installable manifest for the data-migration extension.
+#
+# Wires the shippable surfaces of this extension through the ONLY channels
+# `adev extension install` recognizes (lib/extensions/install.mjs):
+#   - provides.skills          → the two SKILL.md files
+#   - provides.domain-profile  → the data-migration profile (extends data-engineering)
+#   - provides.governance      → read-only reviewers/quality-gates (added in a later task)
+#   - provides.samples         → golden sample(s)
+#
+# The Python state-machine engine (engine/) and the skills' helper scripts
+# (bootstrap.py/orchestrate.py) are DELIBERATELY NOT routed through provides.* —
+# the install machinery has no script channel. They are delivered out-of-band by
+# the sibling bin/install-engine.sh bootstrap (separate spec). This honors the
+# constitution's "Honor the install-channel constraint" principle.
+
+name: data-migration
+version: 0.1.0
+description: "Generic, reusable adev extension for data-pipeline migrations: migrate-bootstrap (set-level charter scaffolder) + migrate-orchestrate (state-machine migration coordinator), with a vendor-neutral phase-contract domain profile."
+author: agentic-development
+
+# Pin to a satisfiable adev range. Install aborts with INCOMPATIBLE_VERSION if the
+# installed adev is outside this range. Matches installed adev 0.27.7.
+requires:
+  adev: ">=0.27.0"
+
+provides:
+  # ── provides.skills ────────────────────────────────────────────────────
+  # Only each SKILL.md is copied + registered. The skills' scripts/ subtree
+  # (bootstrap.py / orchestrate.py and their tests) is NOT carried by this
+  # channel — it rides bin/install-engine.sh.
+  skills:
+    - name: migrate-bootstrap
+      description: "Set-level charter scaffolder for data-pipeline migrations. Composes the project's enumerate and lineage drivers, writes inventory/topology, and registers entities + depends_on edges so migrate-orchestrate can drive them. Idempotent and --dry-run-safe."
+      source_dir: skills/migrate-bootstrap
+
+    - name: migrate-orchestrate
+      description: "State-machine driver for data-pipeline migrations. Walks each entity through its phase enum by dispatching the engine-resolved per-phase driver, probes before dispatch, records by re-reading state, projects to the task backend, and re-invokes itself. Idempotent, resumable, and --dry-run-safe."
+      source_dir: skills/migrate-orchestrate
+
+  # ── provides.domain-profile ────────────────────────────────────────────
+  # Installs to .context-index/domains/data-migration/ with a generated
+  # domain.yaml carrying `extends: data-engineering`. Only recognized profile
+  # filenames are copied (charter-template.md, spec-template.md, reviewers.yaml,
+  # gates.yaml, verification.yaml, gate-config.yaml, test-config.yaml).
+  domain-profile:
+    name: data-migration
+    path: domain
+    extends: data-engineering
+
+  # ── provides.governance ────────────────────────────────────────────────
+  # Merged by `id` into the consumer's .context-index/governance/<target> per
+  # ADR-0003 (project values win on collision; new ids are appended).
+  #
+  # SECURITY: every entry here is READ-ONLY and does NOT expand a consumer's
+  # attack surface.
+  #   - The review.yaml reviewers are LLM spec reviewers (no shell, no network):
+  #     they read specs and emit findings only.
+  #   - The validate.yaml quality-gate uses an argv `command` list (never a shell
+  #     string — a string form fails QUALITY_GATE_COMMAND_SHELL), carries an
+  #     explicit `profile: read-only`, and runs the consumer's own local test
+  #     runner (pytest). No network operation is referenced. Governance entry
+  #     values are flat scalars / arrays-of-strings only (no nested objects),
+  #     per the installer's merge schema.
+  governance:
+    - target: review.yaml
+      entries:
+        - id: migration-contract-reviewer
+          name: "Migration Contract Reviewer"
+          dispatch: always
+          profile: read-only
+          severity_cap: blocker
+          prompt: "Review this migration spec against the phase contract. Verify the spec's entity_type and phase exist in contracts/migration-phases.yaml and that the named driver resolves through SKILL_BY_PHASE (an unresolved driver must hard-stop, never fall back). Confirm the spec is idempotent, that blocked/excluded/deferred entities are recorded rather than silently dropped, and that every credential is referenced by environment-variable name only."
+
+        - id: cross-spec-seam-reviewer
+          name: "Cross-Spec Seam Reviewer"
+          dispatch: always
+          profile: read-only
+          severity_cap: blocker
+          prompt: "Review the seams BETWEEN specs in this migration set. For every interface a spec exposes or consumes, confirm producing and consuming specs agree on its shape; flag divergence as INTERFACE_SHAPE_MISMATCH. For every declared error code, confirm no sibling redefines it; flag clashes as ERROR_CODE_COLLISION. Confirm shelling out uses shell=False. Seam defects are blockers."
+
+    - target: validate.yaml
+      entries:
+        - id: migration-parity
+          kind: quality-gate
+          profile: read-only
+          command: ["pytest", "-q"]
+          severity: error
+          description: "Run the migration test suite (parity / data-quality checks: source vs. migrated target output). Read-only argv command; a consumer overrides the runner without editing the engine."
+
+  # ── provides.samples ───────────────────────────────────────────────────
+  # Golden sample(s) copied to the consumer's .context-index/samples/. The
+  # reference phase contract (migration-phases@1) a consumer adapts. The
+  # explicit {src, dest} form lands the file directly at
+  # .context-index/samples/migration-phases.reference.md (the bare-string form
+  # would nest it under an extra samples/ segment).
+  samples:
+    - src: samples/migration-phases.reference.md
+      dest: migration-phases.reference.md
