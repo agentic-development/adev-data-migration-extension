@@ -82,6 +82,20 @@ def test_load_charter_path_escape_rejected(tmp_path):
         bootstrap_cli.load_charter_bootstrap_config(str(tmp_path), "../../etc/passwd")
 
 
+# -- project_root injection (adev-native needs it; static charter can't encode) --
+
+def test_backend_project_root_injected_when_absent():
+    out = bootstrap_cli._backend_with_project_root({"backend": "adev-native"}, "/tmp/consumer")
+    assert out["backend"] == "adev-native"
+    assert out["project_root"] == str(Path("/tmp/consumer").resolve())
+
+
+def test_backend_explicit_project_root_not_overridden():
+    out = bootstrap_cli._backend_with_project_root(
+        {"backend": "adev-native", "project_root": "/keep/me"}, "/tmp/other")
+    assert out["project_root"] == "/keep/me"
+
+
 # -- end-to-end: main() wires drivers from the charter and runs bootstrap -----
 
 def test_main_end_to_end_registers(tmp_path, monkeypatch, capsys):

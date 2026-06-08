@@ -47,3 +47,4 @@
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"blocker","verdict":"PASS_WITH_NOTES","notes":"[correct-stamp re-run] CON-1 warning: status=validated but source-manifest drift_detected=true (on-disk diverged from reviewed rev 2).","ts":"2026-06-05T12:23:58.564Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:25:22.027Z"}
 {"event":"code_drift_detected","drift_source":"extensions/data-migration/skills/migrate-bootstrap/SKILL.md","drift_at":"2026-06-08T14:38:45.746Z","ts":"2026-06-08T14:38:45.748Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/skills/migrate-bootstrap/bootstrap_cli.py","drift_at":"2026-06-08T15:26:57.274Z","ts":"2026-06-08T15:26:57.275Z"}

@@ -105,6 +105,19 @@ def load_charter_bootstrap_config(project_root: str, charter_rel: str) -> Dict[s
     return cfg
 
 
+def _backend_with_project_root(backend: Mapping[str, Any], project_root: str) -> Dict[str, Any]:
+    """Inject the resolved ``project_root`` into the backend config if absent.
+
+    The ``adev-native`` backend needs the consumer's project root, but a static
+    charter ``bootstrap:`` block can't encode a machine-specific path — so the CLI
+    supplies it from ``--project-root``. Backends that ignore it (``fake``,
+    ``beads``) are unaffected. An explicit value in the charter is never overridden.
+    """
+    out = dict(backend)
+    out.setdefault("project_root", str(Path(project_root).resolve()))
+    return out
+
+
 def _parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="migrate-bootstrap")
     p.add_argument("--charter", required=True,
@@ -125,7 +138,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         cfg = bootstrap.resolve_config(raw)
         enumerate_driver = resolve_callable(cfg.enumerate_driver)()
         lineage_driver = resolve_callable(cfg.lineage_driver)()
-        registrar = bootstrap.resolve_registrar(cfg)
+        # Inject --project-root into the backend config (adev-native needs it)
+        # without mutating the frozen BootstrapConfig.
+        registrar = bootstrap.resolve_registrar(
+            cfg,
+            _resolve=lambda backend: bootstrap.resolve_backend(
+                _backend_with_project_root(backend, args.project_root)
+            ),
+        )
         pipelines: Optional[List[str]] = (
             [s for s in args.pipelines.split(",") if s] if args.pipelines else None
         )
