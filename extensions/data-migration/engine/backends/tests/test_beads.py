@@ -99,19 +99,26 @@ def test_backend_runtime_unavailable_when_br_missing(monkeypatch):
 
 
 def test_fake_br_invoker_mutates_in_memory_state():
+    import json
     fake = FakeBr()
-    eid = fake(["epic", "add", "model:stg_orders"]).stdout
+    eid = fake(["create", "model:stg_orders", "--type", "epic",
+                "--labels", "entity-type:model", "--silent"]).stdout
     assert eid
-    fake(["label", "add", eid, "entity-type:model"])
-    listing = fake(["epic", "list"]).stdout
-    assert "model:stg_orders" in listing
-    labels = fake(["label", "list", eid]).stdout
-    assert "entity-type:model" in labels
-    # dep add/remove + list round-trips
-    fake(["dep", "add", "e1", "e2"])
-    assert "e1\te2" in fake(["dep", "list"]).stdout
-    fake(["dep", "remove", "e1", "e2"])
-    assert fake(["dep", "list"]).stdout == ""
+    # list --type epic --json returns the epic with its labels
+    issues = json.loads(fake(["list", "--type", "epic", "--json"]).stdout)["issues"]
+    epic = next(i for i in issues if i["title"] == "model:stg_orders")
+    assert "entity-type:model" in epic["labels"]
+    # label add reflects in a per-id list
+    fake(["label", "add", eid, "phase:MODEL"])
+    one = json.loads(fake(["list", "--id", eid, "--json"]).stdout)["issues"][0]
+    assert "phase:MODEL" in one["labels"]
+    # dep add/remove + per-id list round-trips
+    e2 = fake(["create", "model:stg_x", "--type", "epic", "--silent"]).stdout
+    fake(["dep", "add", eid, e2])
+    deps = json.loads(fake(["dep", "list", eid, "--json"]).stdout)
+    assert {"issue_id": eid, "depends_on_id": e2} in deps
+    fake(["dep", "remove", eid, e2])
+    assert json.loads(fake(["dep", "list", eid, "--json"]).stdout) == []
 
 
 # -- Task 4: EntityRegistrar over beads -----------------------------------

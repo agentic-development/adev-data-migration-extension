@@ -6,21 +6,18 @@ The adapter is constructed with ``BeadsBackend(invoker=FakeBr())`` and every
 ``br`` call the adapter would shell out is interpreted here against in-memory
 dicts instead.
 
-Modelled state:
+Simulates the real ``br`` 0.1.45 CLI surface the adapter uses (argv is the list
+AFTER the leading ``br``); a real-``br`` integration test
+(``test_beads_integration.py``) guards against this fake drifting from the tool:
 
-- ``epics``     : title -> {"id": <board-id>, "title": <title>, "labels": set()}
-- ``deps``      : set of ``(from_id, to_id)`` pairs (downstream depends on upstream)
-
-Supported argv subcommands (argv is the list AFTER the leading ``br``):
-
-- ``epic add <title>``                      -> create an epic, print its id
-- ``epic list``                             -> one ``<id>\t<title>`` line per epic
-- ``label add <epic-id> <label>``           -> add a label to an epic
-- ``label remove <epic-id> <label>``        -> remove a label from an epic
-- ``label list <epic-id>``                  -> one label per line
-- ``dep add <from-id> <to-id>``             -> add a dependency edge
-- ``dep remove <from-id> <to-id>``          -> remove a dependency edge
-- ``dep list``                              -> one ``<from-id>\t<to-id>`` line per edge
+- ``create <title> --type epic [--labels a,b] --silent``  -> create an epic, print its board id
+- ``list --type epic --json``                             -> ``{"issues": [{id,title,labels}, ...]}``
+- ``list --id <board-id> --json``                         -> the same, filtered to one epic
+- ``label add <board-id> <label>``                        -> add a label
+- ``label remove <board-id> <label>``                     -> remove a label
+- ``dep add <issue> <depends-on>``                        -> add a dependency (issue depends on depends-on)
+- ``dep remove <issue> <depends-on>``                     -> remove a dependency
+- ``dep list <board-id> --json``                          -> ``[{issue_id, depends_on_id}, ...]`` for that issue
 
 The fake returns a ``CompletedProcess``-like object (``returncode``/``stdout``/
 ``stderr``) so the adapter parses it exactly as it would parse the real ``br``.
@@ -30,6 +27,7 @@ injection guard asserts *zero* calls reached the invoker on a rejected id).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Dict, List, Set, Tuple
 
@@ -61,12 +59,20 @@ class FakeBr:
     fail_next: bool = False
     fail_next_stderr: str = "boom"
 
-    # -- id helpers --------------------------------------------------------
+    # -- helpers -----------------------------------------------------------
 
     def _epic_by_id(self, board_id: str) -> dict | None:
         for epic in self.epics.values():
             if epic["id"] == board_id:
                 return epic
+        return None
+
+    @staticmethod
+    def _flag_value(argv: List[str], flag: str) -> str | None:
+        if flag in argv:
+            i = argv.index(flag)
+            if i + 1 < len(argv):
+                return argv[i + 1]
         return None
 
     # -- the callable invoker seam ----------------------------------------
@@ -82,34 +88,56 @@ class FakeBr:
             return FakeResult(returncode=1, stderr="empty argv")
 
         group, *rest = argv
-
-        if group == "epic":
-            return self._epic(rest)
+        if group == "create":
+            return self._create(rest)
+        if group == "list":
+            return self._list(rest)
         if group == "label":
             return self._label(rest)
         if group == "dep":
             return self._dep(rest)
-        return FakeResult(returncode=1, stderr=f"unknown group {group}")
+        return FakeResult(returncode=1, stderr=f"unrecognized subcommand '{group}'")
 
-    # -- epic --------------------------------------------------------------
+    # -- create (epics) ----------------------------------------------------
 
-    def _epic(self, rest: List[str]) -> FakeResult:
-        if not rest:
-            return FakeResult(returncode=1, stderr="epic needs a subcommand")
-        sub, *args = rest
-        if sub == "add":
-            title = args[0]
-            if title in self.epics:
-                # Idempotent at the fake layer too — return the existing id.
-                return FakeResult(stdout=self.epics[title]["id"])
-            board_id = f"e{self._next_id}"
-            self._next_id += 1
-            self.epics[title] = {"id": board_id, "title": title, "labels": set()}
-            return FakeResult(stdout=board_id)
-        if sub == "list":
-            lines = [f"{e['id']}\t{e['title']}" for e in self.epics.values()]
-            return FakeResult(stdout="\n".join(lines))
-        return FakeResult(returncode=1, stderr=f"unknown epic sub {sub}")
+    def _create(self, rest: List[str]) -> FakeResult:
+        # title is the first positional operand (the adapter passes it first).
+        positionals = [a for a in rest if not a.startswith("--")]
+        # the value after --type / --labels are flag values, not the title
+        skip = set()
+        for flag in ("--type", "--labels"):
+            v = self._flag_value(rest, flag)
+            if v is not None:
+                skip.add(v)
+        positionals = [p for p in positionals if p not in skip]
+        if not positionals:
+            return FakeResult(returncode=1, stderr="create needs a title")
+        title = positionals[0]
+        labels = set()
+        csv = self._flag_value(rest, "--labels")
+        if csv:
+            labels = {x for x in csv.split(",") if x}
+        if title in self.epics:  # idempotent at the fake layer too
+            return FakeResult(stdout=self.epics[title]["id"])
+        board_id = f"e{self._next_id}"
+        self._next_id += 1
+        self.epics[title] = {"id": board_id, "title": title, "labels": labels}
+        return FakeResult(stdout=board_id)
+
+    # -- list (epics, --json) ----------------------------------------------
+
+    def _list(self, rest: List[str]) -> FakeResult:
+        issues = list(self.epics.values())
+        want_id = self._flag_value(rest, "--id")
+        if want_id is not None:
+            issues = [e for e in issues if e["id"] == want_id]
+        payload = {
+            "issues": [
+                {"id": e["id"], "title": e["title"], "labels": sorted(e["labels"])}
+                for e in issues
+            ]
+        }
+        return FakeResult(stdout=json.dumps(payload))
 
     # -- label -------------------------------------------------------------
 
@@ -127,13 +155,7 @@ class FakeBr:
             else:
                 epic["labels"].discard(label)
             return FakeResult()
-        if sub == "list":
-            board_id = args[0]
-            epic = self._epic_by_id(board_id)
-            if epic is None:
-                return FakeResult(returncode=1, stderr=f"no epic {board_id}")
-            return FakeResult(stdout="\n".join(sorted(epic["labels"])))
-        return FakeResult(returncode=1, stderr=f"unknown label sub {sub}")
+        return FakeResult(returncode=1, stderr=f"unrecognized label sub '{sub}'")
 
     # -- dep ---------------------------------------------------------------
 
@@ -148,6 +170,11 @@ class FakeBr:
             self.deps.discard((args[0], args[1]))
             return FakeResult()
         if sub == "list":
-            lines = [f"{a}\t{b}" for (a, b) in sorted(self.deps)]
-            return FakeResult(stdout="\n".join(lines))
-        return FakeResult(returncode=1, stderr=f"unknown dep sub {sub}")
+            board_id = args[0]
+            rows = [
+                {"issue_id": down, "depends_on_id": up}
+                for (down, up) in sorted(self.deps)
+                if down == board_id
+            ]
+            return FakeResult(stdout=json.dumps(rows))
+        return FakeResult(returncode=1, stderr=f"unrecognized dep sub '{sub}'")
