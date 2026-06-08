@@ -117,11 +117,13 @@ fi
 # ── ENGINE_SOURCE_MISSING: the extension tree must carry the payload ────────
 ENGINE_SRC="${EXT_ROOT}/engine"
 BOOTSTRAP_SRC="${EXT_ROOT}/skills/migrate-bootstrap/bootstrap.py"
+BOOTSTRAP_CLI_SRC="${EXT_ROOT}/skills/migrate-bootstrap/bootstrap_cli.py"
 ORCHESTRATE_SRC="${EXT_ROOT}/skills/migrate-orchestrate/orchestrate.py"
 CONTRACT_SRC="${EXT_ROOT}/contracts/migration-phases.yaml"
 
 if [ ! -d "${ENGINE_SRC}" ] \
     || [ ! -f "${BOOTSTRAP_SRC}" ] \
+    || [ ! -f "${BOOTSTRAP_CLI_SRC}" ] \
     || [ ! -f "${ORCHESTRATE_SRC}" ] \
     || [ ! -f "${CONTRACT_SRC}" ]; then
     die "ENGINE_SOURCE_MISSING" "engine sources / helper scripts / contract not found under ${EXT_ROOT}"
@@ -159,6 +161,7 @@ copy_tree "${ENGINE_SRC}" "${SCRIPTS_DIR}/engine"
 # Skills' helper scripts.
 mkdir -p "${SCRIPTS_DIR}/skills/migrate-bootstrap" "${SCRIPTS_DIR}/skills/migrate-orchestrate"
 cp "${BOOTSTRAP_SRC}" "${SCRIPTS_DIR}/skills/migrate-bootstrap/bootstrap.py"
+cp "${BOOTSTRAP_CLI_SRC}" "${SCRIPTS_DIR}/skills/migrate-bootstrap/bootstrap_cli.py"
 cp "${ORCHESTRATE_SRC}" "${SCRIPTS_DIR}/skills/migrate-orchestrate/orchestrate.py"
 
 # Phase-contract template.
@@ -166,5 +169,5 @@ mkdir -p "${SCRIPTS_DIR}/contracts"
 cp "${CONTRACT_SRC}" "${SCRIPTS_DIR}/contracts/migration-phases.yaml"
 
 # ── Structured JSON summary on stdout ───────────────────────────────────────
-printf '{"status":"ok","target":"%s","copied":["engine","skills/migrate-bootstrap/bootstrap.py","skills/migrate-orchestrate/orchestrate.py","contracts/migration-phases.yaml"]}\n' \
+printf '{"status":"ok","target":"%s","copied":["engine","skills/migrate-bootstrap/bootstrap.py","skills/migrate-bootstrap/bootstrap_cli.py","skills/migrate-orchestrate/orchestrate.py","contracts/migration-phases.yaml"]}\n' \
     "${SCRIPTS_DIR}"
