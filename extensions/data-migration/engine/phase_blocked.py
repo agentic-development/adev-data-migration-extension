@@ -23,7 +23,7 @@ Read-only; recomputes from disk every call. No ``--dry-run`` (writes nothing).
 Usage::
 
     python phase_blocked.py [--project-root .] [--contract contracts/migration-phases.yaml] \\
-        [--log-dir .context-index/lifecycle-state] [--backend fake]
+        [--log-dir .context-index/migration-state] [--backend fake]
 """
 
 from __future__ import annotations
@@ -36,11 +36,10 @@ import dependency_graph as dg
 from backends.errors import BackendError
 from backends.factory import resolve_backend
 from lifecycle_errors import LifecycleError
+from lifecycle_log import DEFAULT_LOG_DIR
 from path_safety import PathEscape
 from phase_contract import load_contract
 from phase_contract_errors import ContractError
-
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 
 
 def _resolve_source(args, source):

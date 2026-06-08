@@ -30,7 +30,7 @@ Exit-code convention (engine-wide):
 Usage::
 
     python next_action.py --entity <entity_type>:<slug> \\
-        [--project-root .] [--log-dir .context-index/lifecycle-state] \\
+        [--project-root .] [--log-dir .context-index/migration-state] \\
         [--contract contracts/migration-phases.yaml]
 """
 
@@ -48,12 +48,11 @@ from lifecycle_errors import (
     LifecycleError,
     bound_echo,
 )
-from lifecycle_log import iter_events, last_transition
+from lifecycle_log import DEFAULT_LOG_DIR, iter_events, last_transition
 from path_safety import PathEscape
 from phase_contract import load_contract, skill_by_phase
 from phase_contract_errors import ContractError
 
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 P_UNKNOWN = "P_UNKNOWN"
 
 # Exit codes (engine-wide convention). Named errors carry their own LifecycleError /
