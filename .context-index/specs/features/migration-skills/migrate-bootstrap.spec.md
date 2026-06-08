@@ -14,17 +14,19 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "2631212"
+  sha: "f96f3ab"
   files:
     - extensions/data-migration/skills/migrate-bootstrap/SKILL.md
     - extensions/data-migration/skills/migrate-bootstrap/__init__.py
     - extensions/data-migration/skills/migrate-bootstrap/bootstrap.py
+    - extensions/data-migration/skills/migrate-bootstrap/bootstrap_cli.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/conftest.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/fixtures/__init__.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/fixtures/eval_charter_config.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/test_bootstrap.py
+    - extensions/data-migration/skills/migrate-bootstrap/tests/test_bootstrap_cli.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/test_fixture_target.py
-  computed-at: "2026-06-05T12:44:48.714Z"
+  computed-at: "2026-06-08T14:40:00.517Z"
 ---
 
 ## Behavioral Contract

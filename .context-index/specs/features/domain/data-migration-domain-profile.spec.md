@@ -14,7 +14,7 @@ charter-revision: 2
 created: 2026-06-03
 updated: 2026-06-03
 source-manifest:
-  sha: "d657292"
+  sha: "5199c48"
   files:
     - extensions/data-migration/domain/charter-template.md
     - extensions/data-migration/domain/gate-config.yaml
@@ -29,7 +29,7 @@ source-manifest:
     - extensions/data-migration/domain/tests/test_templates_vendor_neutral.py
     - extensions/data-migration/domain/tests/test_yaml_well_formed.py
     - extensions/data-migration/domain/verification.yaml
-  computed-at: "2026-06-05T12:45:32.038Z"
+  computed-at: "2026-06-08T14:40:00.568Z"
 ---
 
 ## Behavioral Contract
