@@ -11,7 +11,7 @@ line in the resolved-last position escalates to ``LOG_LAST_LINE_CORRUPT`` (exit 
 Usage::
 
     python get_phase.py --entity <entity_type>:<slug> \\
-        [--project-root .] [--log-dir .context-index/lifecycle-state]
+        [--project-root .] [--log-dir .context-index/migration-state]
 """
 
 from __future__ import annotations
@@ -22,10 +22,9 @@ import os
 import sys
 
 from lifecycle_errors import LifecycleError
-from lifecycle_log import iter_events, last_transition
+from lifecycle_log import DEFAULT_LOG_DIR, iter_events, last_transition
 from path_safety import PathEscape
 
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 P_UNKNOWN = "P_UNKNOWN"
 
 

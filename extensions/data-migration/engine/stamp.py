@@ -13,7 +13,7 @@ Usage::
 
     python stamp.py --entity <entity_type>:<slug> --from <PHASE|P_UNKNOWN> --to <PHASE> \\
         [--project-root .] [--contract contracts/migration-phases.yaml] \\
-        [--log-dir .context-index/lifecycle-state] [--evidence '<json>'] \\
+        [--log-dir .context-index/migration-state] [--evidence '<json>'] \\
         [--blocker-reason <str>]
 """
 
@@ -31,12 +31,10 @@ from lifecycle_errors import (
     LifecycleError,
     bound_echo,
 )
-from lifecycle_log import append_transition, validate_evidence
+from lifecycle_log import DEFAULT_LOG_DIR, append_transition, validate_evidence
 from path_safety import PathEscape, safe_resolve
 from phase_contract import load_contract
 from phase_contract_errors import ContractError
-
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 
 # The sentinel start state: an entity with no events is at P_UNKNOWN, so a transition
 # may always declare `from: P_UNKNOWN` even though it is not a contract-declared phase.
@@ -85,7 +83,7 @@ def run(args: argparse.Namespace) -> int:
     log_path = os.path.join(args.log_dir, f"{slug}.jsonl")
     resolved = safe_resolve(args.project_root, log_path)  # raises PathEscape before any write
 
-    # Ensure the (screened) lifecycle-state directory exists before the append. The
+    # Ensure the (screened) migration-state directory exists before the append. The
     # library stays a pure appender; the writer CLI owns directory provisioning.
     os.makedirs(os.path.dirname(resolved), exist_ok=True)
 

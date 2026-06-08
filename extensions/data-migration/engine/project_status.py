@@ -30,7 +30,7 @@ Usage::
 
     python project_status.py [--project-root .] \\
         [--contract contracts/migration-phases.yaml] \\
-        [--log-dir .context-index/lifecycle-state] [--backend fake] [--dry-run]
+        [--log-dir .context-index/migration-state] [--backend fake] [--dry-run]
 """
 
 from __future__ import annotations
@@ -46,11 +46,10 @@ from backends.errors import STATUS_SINK_UNAVAILABLE, BackendError
 from backends.factory import resolve_backend
 from backends.roles import StatusSink
 from lifecycle_errors import LifecycleError
+from lifecycle_log import DEFAULT_LOG_DIR
 from path_safety import PathEscape
 from phase_contract import load_contract
 from phase_contract_errors import ContractError
-
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 
 
 def _make_probe(probe_timeout: float):

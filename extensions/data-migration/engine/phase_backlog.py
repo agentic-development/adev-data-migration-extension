@@ -16,7 +16,7 @@ Usage::
 
     python phase_backlog.py --entity <entity_type>:<slug> \\
         [--project-root .] [--contract contracts/migration-phases.yaml] \\
-        [--log-dir .context-index/lifecycle-state]
+        [--log-dir .context-index/migration-state]
 """
 
 from __future__ import annotations
@@ -28,11 +28,10 @@ import sys
 import dependency_graph as dg
 from backends.errors import BackendError
 from lifecycle_errors import LifecycleError
+from lifecycle_log import DEFAULT_LOG_DIR
 from path_safety import PathEscape
 from phase_contract import load_contract
 from phase_contract_errors import ContractError
-
-DEFAULT_LOG_DIR = ".context-index/lifecycle-state"
 
 
 def run(args: argparse.Namespace) -> int:

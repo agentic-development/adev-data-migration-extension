@@ -2,7 +2,7 @@
 
 This module is the engine's phase-state substrate (constitution: "Disk + backend are
 the only truth … single writer per derived state"). One JSONL file per entity slug at
-``.context-index/lifecycle-state/<slug>.jsonl``; each line is one ``phase_transition``
+``.context-index/migration-state/<slug>.jsonl``; each line is one ``phase_transition``
 event. :func:`append_transition` is the **sole mutator** (atomic single-line
 ``O_APPEND``); :func:`iter_events` / :func:`last_transition` are read-only and
 **filter by the exact ``entity`` id** so co-mingled events from other entities sharing
@@ -36,6 +36,18 @@ from lifecycle_errors import (
 from path_safety import safe_resolve
 
 EVENT_TYPE = "phase_transition"
+
+# The migration phase log's default home — the single canonical definition every
+# engine CLI imports (no per-CLI duplication). It is deliberately the migration
+# engine's OWN namespace, distinct from adev's ``.context-index/lifecycle-state/``:
+# adev is the sole writer of ``lifecycle-state/`` (its spec lifecycle log), and a
+# ``pipeline``-kind driver authors an adev spec named after the migration entity, so
+# both would otherwise target the literally same ``<slug>.jsonl``. Co-mingling here
+# is non-destructive (this log is append-only and reads filter by the exact entity
+# id), but writing into adev's dir pollutes adev's log with foreign ``phase_transition``
+# events its reader does not expect. Single-writer rule: the migration engine owns
+# ``migration-state/``; adev owns ``lifecycle-state/``.
+DEFAULT_LOG_DIR = ".context-index/migration-state"
 
 # Evidence bound: serialized JSON must not exceed 4 KiB (spec EVIDENCE_TOO_LARGE).
 MAX_EVIDENCE_BYTES = 4096

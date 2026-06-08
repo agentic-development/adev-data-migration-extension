@@ -36,7 +36,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 import yaml
 
 import bootstrap
+import phase_contract
 from path_safety import safe_resolve
+from phase_contract_errors import ContractError
 
 # A driver ref is exactly ``<module>:<function>`` — a dotted module path, one
 # colon, then an identifier. No path separators or whitespace.
@@ -54,6 +56,20 @@ class CharterPathEscape(bootstrap.BootstrapError):
     """The charter path escapes the project root."""
 
     code = "PATH_ESCAPE"
+
+
+class BackendSharesAdevBoard(bootstrap.BootstrapError):
+    """The migration registry would be stored on the adev project's own task board.
+
+    ``adev-native`` stores entities as issues on the consumer project's ``tasks.json``
+    — the same whole-file board adev rewrites for its own spec lifecycle. A
+    ``pipeline``-kind driver runs that lifecycle mid-migration, and the whole-file
+    rewrite lost-updates the migration's epics (observed entity/edge loss in the
+    dogfood e2e). Carries ``BACKEND_SHARES_ADEV_BOARD`` (exit 2). Use an isolated
+    store (``beads``) for the migration's ``bootstrap.backend``.
+    """
+
+    code = "BACKEND_SHARES_ADEV_BOARD"
 
 
 def resolve_callable(ref: str) -> Callable[..., Any]:
@@ -118,11 +134,59 @@ def _backend_with_project_root(backend: Mapping[str, Any], project_root: str) ->
     return out
 
 
+def _guard_board_isolation(
+    cfg: bootstrap.BootstrapConfig,
+    project_root: str,
+    contract_rel: Optional[str],
+    *,
+    warn: Callable[[str], None] = lambda m: print(m, file=sys.stderr),
+) -> None:
+    """Refuse to register the migration into the adev project's own task board.
+
+    The ``adev-native`` backend stores entities as issues on the consumer project's
+    ``tasks.json`` — the same whole-file board adev rewrites for its own spec lifecycle.
+    A ``pipeline``-kind phase driver runs that lifecycle mid-migration, and the
+    whole-file rewrite lost-updates the migration's epics (constitution Principle 2/6;
+    observed in the dogfood e2e). ``beads``/``fake`` are isolated stores and never trip
+    this. Unlike the log collision — append-only and entity-id-filtered, so
+    non-destructive — a shared board causes real data loss, so this is a HARD fail.
+
+    Fails fast with :class:`BackendSharesAdevBoard` on the confirmed dangerous combo
+    (adev-native + a pipeline driver). When the contract can't be read (so pipeline
+    drivers can't be confirmed), warns **visibly** rather than failing — bootstrap
+    itself does not require the contract.
+    """
+    if not isinstance(cfg.backend, Mapping) or cfg.backend.get("backend") != "adev-native":
+        return  # isolated stores (beads/fake) and non-adev boards are safe
+    try:
+        contract = phase_contract.load_contract(project_root, contract_rel)
+    except ContractError as exc:
+        warn(
+            "WARNING:BACKEND_SHARES_ADEV_BOARD: adev-native stores the migration "
+            "registry on the project's own task board; the phase contract could not be "
+            f"read to check for pipeline drivers ({exc}). If any phase uses a pipeline "
+            "driver, switch the migration's bootstrap.backend to an isolated store "
+            "such as 'beads'."
+        )
+        return
+    drivers = phase_contract.skill_by_phase(contract).values()
+    if any(d.get("kind") == "pipeline" for d in drivers):
+        raise BackendSharesAdevBoard(
+            "adev-native stores the migration registry on the project's own task board, "
+            "which a pipeline-kind driver's adev lifecycle will clobber (whole-file "
+            "lost-update on tasks.json). Use an isolated backend such as 'beads' for "
+            "the migration's bootstrap.backend."
+        )
+
+
 def _parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="migrate-bootstrap")
     p.add_argument("--charter", required=True,
                    help="path to the charter.md whose 'bootstrap:' block wires the drivers")
     p.add_argument("--project-root", default=".")
+    p.add_argument("--contract", default=None,
+                   help="phase contract path (default contracts/migration-phases.yaml); "
+                        "scanned for pipeline drivers that would clobber an adev-native board")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--pipelines", default=None, help="comma-separated entity-slug subset")
     p.add_argument("--dry-run", action="store_true")
@@ -136,6 +200,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         raw = load_charter_bootstrap_config(args.project_root, args.charter)
         cfg = bootstrap.resolve_config(raw)
+        # Fail fast BEFORE any backend write: refuse a registry that shares the adev
+        # project's own task board with pipeline drivers that would clobber it.
+        _guard_board_isolation(cfg, args.project_root, args.contract)
         enumerate_driver = resolve_callable(cfg.enumerate_driver)()
         lineage_driver = resolve_callable(cfg.lineage_driver)()
         # Inject --project-root into the backend config (adev-native needs it)

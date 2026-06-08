@@ -75,16 +75,25 @@ engine.
    callable (the `make_*_driver()` convention); the module is the consumer's importable
    `migration_drivers/` package. `bootstrap_cli.py` reads this block, resolves the refs, resolves the
    `EntityRegistrar` from `backend`, and runs the pipeline — entrypoint:
-   `python .context-index/scripts/skills/migrate-bootstrap/bootstrap_cli.py --charter <path> [--limit N] [--pipelines a,b] [--dry-run] [--graph-only]`.
+   `python .context-index/scripts/skills/migrate-bootstrap/bootstrap_cli.py --charter <path> [--contract contracts/migration-phases.yaml] [--limit N] [--pipelines a,b] [--dry-run] [--graph-only]`.
 
    A malformed ref fails `CONFIG_INCOMPLETE`; an unimportable ref `DRIVER_UNRESOLVED`; a missing
    `bootstrap:` block `CONFIG_INCOMPLETE`; a backend with no registrar role
    `ENTITY_REGISTRAR_UNAVAILABLE` (all exit 2).
 
-   > **Backend isolation.** If any phase driver is `kind: pipeline` (runs the adev lifecycle), the
-   > migration registry **must** use a backend distinct from the adev project's own task board — the
-   > lifecycle churns that board and would otherwise clobber the migration entities/edges. Pair the
-   > migration on `beads` with the project on the adev-native `json` board (or vice-versa).
+   > **Backend isolation (enforced).** If any phase driver is `kind: pipeline` (runs the adev
+   > lifecycle), the migration registry **must** use a backend distinct from the adev project's own
+   > task board — the lifecycle's whole-file `tasks.json` rewrite would otherwise lost-update and
+   > clobber the migration entities/edges. Pair the migration on `beads` with the project on the
+   > adev-native `json` board (or vice-versa).
+   >
+   > `bootstrap_cli.py` **enforces** this: before any backend write it reads the phase contract
+   > (`--contract`, default `contracts/migration-phases.yaml`) and, if the `bootstrap.backend` is
+   > `adev-native` while any driver is `kind: pipeline`, hard-fails `BACKEND_SHARES_ADEV_BOARD`
+   > (exit 2). When the contract can't be read it warns rather than failing (bootstrap does not
+   > require the contract). The log side needs no guard: the phase log defaults to the engine's own
+   > `.context-index/migration-state/` namespace (never adev's `lifecycle-state/`), and being
+   > append-only + entity-id-filtered it is non-destructive even if co-mingled.
 2. **Enumerate.** Dispatch the project source-enumeration driver to produce a stable-sorted
    candidate set. Zero candidates → `NO_ENTITIES:<charter>` (exit 2), echoing what was searched.
    Apply `--limit` / `--pipelines` to resolve the carried subset and `dropped_tail[]`.

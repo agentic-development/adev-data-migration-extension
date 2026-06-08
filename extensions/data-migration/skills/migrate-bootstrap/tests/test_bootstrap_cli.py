@@ -132,3 +132,87 @@ def test_main_end_to_end_registers(tmp_path, monkeypatch, capsys):
     assert summary["registered"] == 2
     assert summary["edges"] == 1
     assert summary["charter"] == "mig"
+
+
+# -- board-isolation guard: refuse adev-native + a pipeline driver ------------
+#
+# adev-native stores the migration registry on the project's own task board; a
+# pipeline-kind driver runs the adev lifecycle, whose whole-file tasks.json rewrite
+# lost-updates the migration epics (observed in the dogfood e2e). Unlike the
+# append-only log collision, this is real data loss — so the guard is a HARD fail.
+
+def _write_contract(root: Path, *, pipeline: bool, rel: str = "contracts/migration-phases.yaml") -> str:
+    model_kind = "pipeline" if pipeline else "cli"
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(
+        "schema: migration-phases@1\n"
+        "entity_types:\n"
+        "  dbt_model:\n"
+        "    phases:\n"
+        f"      - name: MODEL\n"
+        f"        driver: {{name: model, kind: {model_kind}, command: ['adev','build','{{entity}}']}}\n"
+        "      - name: BUILD\n"
+        "        driver: {name: build, kind: cli, command: ['dbt','run','{slug}']}\n"
+        "dependencies:\n"
+        "  default_required_upstream_phase: BUILD\n",
+        encoding="utf-8",
+    )
+    return rel
+
+
+def _cfg(backend: dict) -> "bootstrap.BootstrapConfig":
+    return bootstrap.BootstrapConfig(
+        charter="mig", enumerate_driver="d:e", lineage_driver="d:l", backend=backend,
+    )
+
+
+def test_guard_rejects_adev_native_with_pipeline_driver(tmp_path):
+    rel = _write_contract(tmp_path, pipeline=True)
+    with pytest.raises(bootstrap_cli.BackendSharesAdevBoard) as exc:
+        bootstrap_cli._guard_board_isolation(
+            _cfg({"backend": "adev-native"}), str(tmp_path), rel)
+    assert exc.value.code == "BACKEND_SHARES_ADEV_BOARD"
+    assert exc.value.exit_code == 2
+
+
+def test_guard_allows_isolated_backend_with_pipeline_driver(tmp_path):
+    # beads/fake are separate stores — a pipeline driver can never clobber them.
+    rel = _write_contract(tmp_path, pipeline=True)
+    for backend in ({"backend": "beads"}, {"backend": "fake"}):
+        bootstrap_cli._guard_board_isolation(_cfg(backend), str(tmp_path), rel)  # no raise
+
+
+def test_guard_allows_adev_native_without_pipeline_driver(tmp_path):
+    # adev-native is safe when no phase runs the adev lifecycle (all cli drivers).
+    rel = _write_contract(tmp_path, pipeline=False)
+    bootstrap_cli._guard_board_isolation(
+        _cfg({"backend": "adev-native"}), str(tmp_path), rel)  # no raise
+
+
+def test_guard_warns_visibly_when_contract_unreadable(tmp_path):
+    # adev-native + no contract: can't confirm pipeline drivers -> warn, never silent,
+    # but don't hard-fail (bootstrap itself does not require the contract).
+    warnings: list[str] = []
+    bootstrap_cli._guard_board_isolation(
+        _cfg({"backend": "adev-native"}), str(tmp_path), "contracts/missing.yaml",
+        warn=warnings.append)
+    assert warnings and "BACKEND_SHARES_ADEV_BOARD" in warnings[0]
+
+
+def test_main_hard_fails_on_adev_native_pipeline_board(tmp_path, monkeypatch, capsys):
+    # Full wiring: main() refuses BEFORE any backend write, exit 2 with the named code.
+    _write_contract(tmp_path, pipeline=True)  # at the default contract path
+    rel = _write_charter(tmp_path, textwrap.dedent("""\
+        ---
+        status: draft
+        bootstrap:
+          enumerate_driver: "migration_drivers.dbt:make_enumerate_driver"
+          lineage_driver: "migration_drivers.dbt:make_lineage_driver"
+          backend: { backend: adev-native }
+        ---
+        # Migration Charter: mig
+    """))
+    rc = bootstrap_cli.main(["--charter", rel, "--project-root", str(tmp_path)])
+    assert rc == 2
+    assert "BACKEND_SHARES_ADEV_BOARD" in capsys.readouterr().err
