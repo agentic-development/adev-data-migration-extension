@@ -34,9 +34,10 @@ NAME (see ``factory._make_beads``), never an inlined token.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
-from typing import Callable, Dict, Iterable, List, Optional, Protocol, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Set, Tuple
 
 from .errors import (
     BACKEND_PROJECTION_ERROR,
@@ -170,33 +171,40 @@ class BeadsBackend:
 
     # -- board read helpers ------------------------------------------------
 
+    def _list_epics(self) -> List[Dict[str, Any]]:
+        """Every epic issue, via ``br list --type epic --json`` (an ``issues`` array)."""
+
+        out = self._call(["list", "--type", "epic", "--json"]).stdout or "{}"
+        return list(json.loads(out).get("issues", []))
+
     def _epic_index(self) -> Dict[str, str]:
         """Map entity-id (epic title) -> board-id, migration-keyed epics only."""
 
-        out = self._call(["epic", "list"]).stdout or ""
-        index: Dict[str, str] = {}
-        for line in out.splitlines():
-            if not line.strip():
-                continue
-            board_id, _, title = line.partition("\t")
-            if ":" in title:  # migration-keyed only
-                index[title] = board_id
-        return index
+        return {
+            iss["title"]: iss["id"]
+            for iss in self._list_epics()
+            if ":" in (iss.get("title") or "")  # migration-keyed only
+        }
 
     def _labels_of(self, board_id: str) -> Set[str]:
-        out = self._call(["label", "list", board_id]).stdout or ""
-        return {line for line in out.splitlines() if line.strip()}
+        """An epic's labels, via ``br list --id <board_id> --json``."""
 
-    def _dep_pairs(self) -> Set[Tuple[str, str]]:
-        """Return the ``(from_id, to_id)`` board-id dependency pairs."""
+        out = self._call(["list", "--id", board_id, "--json"]).stdout or "{}"
+        issues = json.loads(out).get("issues", [])
+        return set(issues[0].get("labels", [])) if issues else set()
 
-        out = self._call(["dep", "list"]).stdout or ""
+    def _dep_pairs(self, board_ids: Iterable[str]) -> Set[Tuple[str, str]]:
+        """Return the ``(downstream_id, upstream_id)`` board-id dependency pairs.
+
+        ``br dep list <id>`` is per-issue, so query each epic; a row's
+        ``depends_on_id`` is the upstream the issue (downstream) is blocked by.
+        """
+
         pairs: Set[Tuple[str, str]] = set()
-        for line in out.splitlines():
-            if not line.strip():
-                continue
-            frm, _, to = line.partition("\t")
-            pairs.add((frm, to))
+        for bid in board_ids:
+            out = self._call(["dep", "list", bid, "--json"]).stdout or "[]"
+            for dep in json.loads(out) or []:
+                pairs.add((dep["issue_id"], dep["depends_on_id"]))
         return pairs
 
     def _ensure_epic(self, entity_id: str, index: Dict[str, str]) -> str:
@@ -208,9 +216,19 @@ class BeadsBackend:
 
         board_id = index.get(entity_id)
         if board_id is None:
-            board_id = (self._call(["epic", "add", entity_id]).stdout or "").strip()
+            board_id = self._create_epic(entity_id)
             index[entity_id] = board_id
         return board_id
+
+    def _create_epic(self, entity_id: str, entity_type: Optional[str] = None) -> str:
+        """Create one epic titled ``entity_id`` (optionally with its entity-type
+        label) via ``br create --type epic --silent`` and return its board id."""
+
+        argv = ["create", entity_id, "--type", "epic"]
+        if entity_type is not None:
+            argv += ["--labels", f"{_ENTITY_TYPE_LABEL}{entity_type}"]
+        argv.append("--silent")
+        return (self._call(argv).stdout or "").strip()
 
     # -- EntitySource ------------------------------------------------------
 
@@ -225,7 +243,7 @@ class BeadsBackend:
 
         index = self._epic_index()  # title -> board_id (keyed epics only)
         id_to_key = {bid: key for key, bid in index.items()}
-        deps = self._dep_pairs()
+        deps = self._dep_pairs(index.values())
 
         records: List[EntityRecord] = []
         for key, board_id in index.items():
@@ -264,12 +282,8 @@ class BeadsBackend:
             if ent.id in index:
                 result.unchanged.append(ent.id)
             else:
-                board_id = (self._call(["epic", "add", ent.id]).stdout or "").strip()
-                index[ent.id] = board_id
                 # entity-type label is part of the dedupe key (title+label).
-                self._call(
-                    ["label", "add", board_id, f"{_ENTITY_TYPE_LABEL}{ent.entity_type}"]
-                )
+                index[ent.id] = self._create_epic(ent.id, ent.entity_type)
                 result.created.append(ent.id)
 
         # Persist declared upstreams as br dep edges so a later list round-trips.
@@ -298,7 +312,7 @@ class BeadsBackend:
         graph (and within the batch) so re-creating an edge reports ``unchanged``.
         """
 
-        have = self._dep_pairs()
+        have = self._dep_pairs(index.values())
         result = EdgeResult()
         for edge in edges:
             down = self._ensure_epic(edge.from_, index)
@@ -383,7 +397,7 @@ class BeadsBackend:
         keyed_ids = set(index.values())
         have = {
             (frm, to)
-            for (frm, to) in self._dep_pairs()
+            for (frm, to) in self._dep_pairs(keyed_ids)
             if frm in keyed_ids and to in keyed_ids
         }
         for pair in want - have:
