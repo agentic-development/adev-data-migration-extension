@@ -57,11 +57,34 @@ engine.
 
 ## Pipeline
 
-1. **Resolve config.** Read the charter's bootstrap config — the enumerate-driver reference, the
-   lineage-driver reference, and the backend selector. A missing key fails fast with
-   `CONFIG_INCOMPLETE` (exit 2) naming the first missing key. Unless `--graph-only`, resolve the
-   `EntityRegistrar` via the task-backends factory; a backend with no registrar role fails with
-   `ENTITY_REGISTRAR_UNAVAILABLE` (exit 2).
+1. **Resolve config.** The charter's bootstrap config lives in a **`bootstrap:` block in the
+   charter's YAML frontmatter** (`.context-index/specs/features/<charter>/charter.md`):
+
+   ```yaml
+   ---
+   status: draft
+   bootstrap:
+     enumerate_driver: "migration_drivers.dbt_drivers:make_enumerate_driver"  # "module:function"
+     lineage_driver:   "migration_drivers.dbt_drivers:make_lineage_driver"    #   factory refs
+     backend: { backend: beads }   # the migration registry — keep DISTINCT from the
+                                   # adev project's own task board (see note below)
+   ---
+   ```
+
+   Each driver ref is `"module:function"` naming a **zero-arg factory** that returns the driver
+   callable (the `make_*_driver()` convention); the module is the consumer's importable
+   `migration_drivers/` package. `bootstrap_cli.py` reads this block, resolves the refs, resolves the
+   `EntityRegistrar` from `backend`, and runs the pipeline — entrypoint:
+   `python .context-index/scripts/skills/migrate-bootstrap/bootstrap_cli.py --charter <path> [--limit N] [--pipelines a,b] [--dry-run] [--graph-only]`.
+
+   A malformed ref fails `CONFIG_INCOMPLETE`; an unimportable ref `DRIVER_UNRESOLVED`; a missing
+   `bootstrap:` block `CONFIG_INCOMPLETE`; a backend with no registrar role
+   `ENTITY_REGISTRAR_UNAVAILABLE` (all exit 2).
+
+   > **Backend isolation.** If any phase driver is `kind: pipeline` (runs the adev lifecycle), the
+   > migration registry **must** use a backend distinct from the adev project's own task board — the
+   > lifecycle churns that board and would otherwise clobber the migration entities/edges. Pair the
+   > migration on `beads` with the project on the adev-native `json` board (or vice-versa).
 2. **Enumerate.** Dispatch the project source-enumeration driver to produce a stable-sorted
    candidate set. Zero candidates → `NO_ENTITIES:<charter>` (exit 2), echoing what was searched.
    Apply `--limit` / `--pipelines` to resolve the carried subset and `dropped_tail[]`.

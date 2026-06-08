@@ -40,8 +40,9 @@ def test_copies_engine_helpers_and_contract(tmp_path):
     scripts = consumer / ".context-index" / "scripts"
     # engine landed and is runnable (a representative CLI present)
     assert (scripts / "engine" / "next_action.py").exists()
-    # skills' helper scripts landed
+    # skills' helper scripts landed (incl. the bootstrap-config CLI / driver wiring)
     assert (scripts / "skills" / "migrate-bootstrap" / "bootstrap.py").exists()
+    assert (scripts / "skills" / "migrate-bootstrap" / "bootstrap_cli.py").exists()
     assert (scripts / "skills" / "migrate-orchestrate" / "orchestrate.py").exists()
     # phase-contract template landed
     assert (scripts / "contracts" / "migration-phases.yaml").exists()

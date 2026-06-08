@@ -2,6 +2,15 @@
 status: draft
 revision: 1
 updated: {{ date }}
+# Bootstrap wiring read by /migrate-bootstrap (bootstrap_cli.py): point at YOUR
+# enumerate + lineage driver factories ("module:function" in an importable
+# migration_drivers/ package) and the migration task backend. Keep `backend`
+# DISTINCT from the adev project's own task board when any phase driver is
+# kind: pipeline (the adev lifecycle would otherwise clobber the registry).
+bootstrap:
+  enumerate_driver: "migration_drivers.{{ drivers_module }}:make_enumerate_driver"
+  lineage_driver: "migration_drivers.{{ drivers_module }}:make_lineage_driver"
+  backend: { backend: {{ task_backend }} }
 ---
 
 # Migration Charter: {{ module_name }}
