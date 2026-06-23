@@ -20,6 +20,8 @@ fails visibly with actionable locations (Principle 6 — fail visibly).
 
 from pathlib import Path
 
+import pytest
+
 # ---------------------------------------------------------------------------
 # Source roots. ``Path(__file__).resolve().parent.parent`` is the engine root
 # (mirrors how ``test_inventory_graph_guard.py`` resolves ``GRAPH_PY``); the
@@ -135,3 +137,67 @@ def test_real_tree_has_no_out_of_module_store_access():
 def test_allowlist_is_explicit_and_exists():
     # Allowlist is a literal enumeration of existing store-module files.
     _assert_allowlist_exists(_ALLOWLIST)
+
+
+# ---------------------------------------------------------------------------
+# Non-vacuity controls. The deliberate-violation fixtures are in-test source
+# *strings* fed to ``_scan_source`` — never real ``.py`` files in the scanned
+# tree — so they prove the guard fires without polluting the real-tree scan
+# (criterion 4: "deliberate-violation fixture ... excluded from the real tree").
+# ---------------------------------------------------------------------------
+
+
+def test_guard_is_not_vacuous_positive_control_db():
+    # A synthetic out-of-module source that connects to the DB path must be flagged.
+    offending = (
+        "def load():\n"
+        "    import sqlite3\n"
+        '    return sqlite3.connect("inventory/inventory.db")\n'
+    )
+    offenders = _scan_source("fake/driver.py", offending)
+    assert len(offenders) == 1
+    assert _DB_NAME in offenders[0]
+    assert offenders[0].startswith("fake/driver.py:3:")
+
+
+def test_guard_is_not_vacuous_positive_control_jsonl():
+    # A synthetic out-of-module source that reads/parses the raw JSONL must be flagged.
+    offending = (
+        "import json\n"
+        "def load():\n"
+        '    with open("inventory/inventory.jsonl") as fh:\n'
+        "        return [json.loads(line) for line in fh]\n"
+    )
+    offenders = _scan_source("fake/driver.py", offending)
+    assert len(offenders) >= 1
+    assert _JSONL_NAME in offenders[0]
+    assert offenders[0].startswith("fake/driver.py:3:")
+
+
+def test_guard_allows_clean_source():
+    # A clean source that routes through the store API has zero offenders.
+    clean = (
+        "from inventory.store import InventoryStore\n"
+        "def load(root):\n"
+        "    return InventoryStore(root).read()\n"
+    )
+    assert _scan_source("fake/driver.py", clean) == []
+
+
+def test_guard_ignores_bare_filename_mention_without_access():
+    # A docstring/comment that names the artifact but performs no access is NOT a
+    # violation (mirrors ``record.py``'s legitimate docstring mention).
+    benign = (
+        '"""This module documents the inventory.jsonl record schema."""\n'
+        "def describe():\n"
+        "    return 'inventory.db is a derived read index'\n"
+    )
+    assert _scan_source("fake/record.py", benign) == []
+
+
+def test_allowlist_missing_path_fails_visibly():
+    # An allowlist entry pointing at a non-existent file fails visibly, naming
+    # the missing path (Error Cases row 3 — guard configuration error).
+    with pytest.raises(AssertionError) as exc:
+        _assert_allowlist_exists((_INVENTORY_DIR / "does_not_exist.py",))
+    assert "does_not_exist.py" in str(exc.value)
