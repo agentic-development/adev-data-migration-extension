@@ -216,6 +216,40 @@ class InventoryStore:
         write_jsonl(jsonl_path, records)
         return {"operation": "write", "dry_run": False, "entity_count": len(records)}
 
+    def filter_ids_by_metadata(self, pairs) -> "set[str]":
+        """Return ids whose ``metadata[key] == value`` for **every** ``(key, value)``.
+
+        Read-only (no write path touched). The equality filter runs as a
+        **parameterized** SQLite query over the derived index: the metadata column is a
+        JSON object, and each pair is matched with
+        ``json_extract(metadata, '$.' || ?) = ?`` — the **key and value are bound as
+        parameters**, never string-concatenated into SQL or a JSON-path, so a crafted
+        key/value cannot inject (it simply matches no row). Multiple pairs are ANDed.
+
+        The key charset (``[a-zA-Z0-9_-]+``) is validated by the caller (the CLI); this
+        method binds whatever it is given as a parameter regardless, so it is safe even
+        if called directly. An empty ``pairs`` returns the full id set (no filter).
+        """
+        if not self._is_fresh():
+            self.import_jsonl()
+        conn = self._open_db_guarded()
+        try:
+            if not pairs:
+                rows = conn.execute("SELECT id FROM entities").fetchall()
+                return {row[0] for row in rows}
+            result: "set[str] | None" = None
+            for key, value in pairs:
+                rows = conn.execute(
+                    "SELECT id FROM entities "
+                    "WHERE json_extract(metadata, '$.' || ?) = ?",
+                    (key, value),
+                ).fetchall()
+                matched = {row[0] for row in rows}
+                result = matched if result is None else (result & matched)
+            return result or set()
+        finally:
+            conn.close()
+
     def read(self) -> List[StoreRecord]:
         """Serve records from the DB after a freshness probe (import-if-stale).
 

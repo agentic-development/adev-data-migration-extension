@@ -85,19 +85,51 @@ def run(args: argparse.Namespace) -> int:
     stdout. Named faults raise and are mapped to exit codes by :func:`main`; no partial
     output is emitted on a fault (the ``print`` is the final statement).
     """
+    attr_pairs = _parse_attrs(getattr(args, "attr", None))
     store, graph, backend = _build_graph(args)
-    summary = _dispatch(args, store, graph, backend)
+    summary = _dispatch(args, store, graph, backend, attr_pairs)
     print(json.dumps(summary, sort_keys=True))
     return 0
 
 
-def _dispatch(args, store, graph, backend):
+def _parse_attrs(raw):
+    """Parse repeatable ``--attr key=value`` tokens into validated ``(key, value)`` pairs.
+
+    Each token splits on the **first** ``=`` (so a value may itself contain ``=``). A
+    token without ``=`` is a usage error (exit 2) naming the bad token. The key is
+    validated against ``[a-zA-Z0-9_-]+``; a non-matching key is a usage error naming the
+    bad key. The value is otherwise unconstrained — it is bound as a SQLite parameter
+    downstream, so quotes / SQL / JSON-path metacharacters are inert.
+    """
+    if not raw:
+        return []
+    pairs = []
+    for token in raw:
+        if "=" not in token:
+            raise StoreError("USAGE", f"--attr expects key=value, got: {token}")
+        key, value = token.split("=", 1)
+        if not _ATTR_KEY_RE.match(key):
+            raise StoreError("USAGE", f"--attr key must match [a-zA-Z0-9_-]+, got: {key}")
+        pairs.append((key, value))
+    return pairs
+
+
+def _apply_attr_filter(ids, store, attr_pairs):
+    """Intersect ``ids`` (sorted) with the metadata-filter match set, preserving order."""
+    if not attr_pairs:
+        return ids
+    matched = store.filter_ids_by_metadata(attr_pairs)
+    return [i for i in ids if i in matched]
+
+
+def _dispatch(args, store, graph, backend, attr_pairs):
     """Resolve the verb to its JSON-serializable result dict.
 
     Id-taking verbs **probe existence first** (``ENTITY_NOT_FOUND``) before computing,
     so a query on an absent id fails visibly rather than returning an empty/ambiguous
     result (Principle 6). The transitive verb (``requires``) runs cycle detection up
-    front so a ``DEPENDENCY_CYCLE`` surfaces as exit 2.
+    front so a ``DEPENDENCY_CYCLE`` surfaces as exit 2. The ``--attr`` metadata filter
+    is intersected with the candidate id set of every id-list-emitting verb.
     """
     verb = args.command
 
@@ -105,23 +137,33 @@ def _dispatch(args, store, graph, backend):
         return {"metrics": backend.metrics()}
 
     if verb == "ready":
-        return {"ready": backend.ready()}
+        return {"ready": _apply_attr_filter(backend.ready(), store, attr_pairs)}
 
     # Id-taking verbs from here on.
     node_id = args.id
     _require_node(graph, node_id)
 
     if verb == "upstream":
-        return {"upstream": backend.upstream(node_id)}
+        return {
+            "upstream": _apply_attr_filter(backend.upstream(node_id), store, attr_pairs)
+        }
 
     if verb == "downstream":
-        return {"downstream": backend.downstream(node_id)}
+        return {
+            "downstream": _apply_attr_filter(
+                backend.downstream(node_id), store, attr_pairs
+            )
+        }
 
     if verb == "requires":
         # Transitive upstream closure. Detect a cycle first so the named
         # DEPENDENCY_CYCLE surfaces (exit 2) instead of a silently-bounded closure.
         backend.detect_cycle()
-        return {"requires": backend.ancestors(node_id)}
+        return {
+            "requires": _apply_attr_filter(
+                backend.ancestors(node_id), store, attr_pairs
+            )
+        }
 
     if verb == "blockers":
         # The subset of direct upstreams that are not themselves topologically ready.
@@ -129,8 +171,8 @@ def _dispatch(args, store, graph, backend):
         # upstreams are unsatisfied) — no phase/lifecycle state is consulted
         # (Principle 2). An upstream that is itself ready is not a blocker.
         ready_set = set(backend.ready())
-        blockers = [u for u in backend.upstream(node_id) if u not in ready_set]
-        return {"blockers": sorted(blockers)}
+        blockers = sorted(u for u in backend.upstream(node_id) if u not in ready_set)
+        return {"blockers": _apply_attr_filter(blockers, store, attr_pairs)}
 
     if verb == "deps":
         # Declared dependency edges, read from the entity's own StoreRecord (distinct
@@ -138,7 +180,7 @@ def _dispatch(args, store, graph, backend):
         # placeholders — deps is exactly what the record declares).
         record = _find_record(store, node_id)
         upstreams = sorted(record.upstreams) if record else []
-        return {"deps": upstreams}
+        return {"deps": _apply_attr_filter(upstreams, store, attr_pairs)}
 
     if verb == "show":
         record = _find_record(store, node_id)
