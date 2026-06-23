@@ -34,6 +34,7 @@ NAME (see ``factory._make_beads``), never an inlined token.
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import subprocess
@@ -52,6 +53,7 @@ from .types import (
     EntityRecord,
     PhaseState,
     validate_entity_id,
+    validate_metadata,
 )
 
 _VALID_STATES = {s.value for s in PhaseState}
@@ -91,6 +93,31 @@ _ENTITY_TYPE_LABEL = "entity-type:"
 _PHASE_LABEL = "phase:"
 _STATE_LABEL = "phase-state:"
 _REASON_LABEL = "blocked-reason:"
+# The opaque metadata bag encodes as a single base64url label value so it carries
+# no comma (the --labels CSV delimiter), no space, and no leading '-' — it passes
+# the same pre-argv safety the other label values do, and survives CSV splitting.
+_METADATA_LABEL = "metadata:"
+
+
+def _encode_metadata(metadata: Dict[str, object]) -> str:
+    """base64url-encode the compact, key-sorted JSON of ``metadata`` (no padding)."""
+
+    raw = json.dumps(metadata, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _decode_metadata(token: str) -> Dict[str, object]:
+    """Inverse of :func:`_encode_metadata`; ``{}`` on any malformed token."""
+
+    if not token:
+        return {}
+    pad = "=" * (-len(token) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(token + pad)
+        value = json.loads(raw.decode("utf-8"))
+    except (ValueError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
 class BrResult(Protocol):
@@ -220,13 +247,28 @@ class BeadsBackend:
             index[entity_id] = board_id
         return board_id
 
-    def _create_epic(self, entity_id: str, entity_type: Optional[str] = None) -> str:
-        """Create one epic titled ``entity_id`` (optionally with its entity-type
-        label) via ``br create --type epic --silent`` and return its board id."""
+    def _create_epic(
+        self,
+        entity_id: str,
+        entity_type: Optional[str] = None,
+        metadata: Optional[Dict[str, object]] = None,
+    ) -> str:
+        """Create one epic titled ``entity_id`` via ``br create --type epic --silent``.
+
+        Attaches the ``entity-type:`` label (when given) and, for a non-empty
+        ``metadata`` bag, a single ``metadata:<base64url(compact-json)>`` label —
+        both joined into the one ``--labels`` CSV (base64url carries no comma, so
+        CSV splitting stays correct). Returns the new epic's board id.
+        """
 
         argv = ["create", entity_id, "--type", "epic"]
+        labels: List[str] = []
         if entity_type is not None:
-            argv += ["--labels", f"{_ENTITY_TYPE_LABEL}{entity_type}"]
+            labels.append(f"{_ENTITY_TYPE_LABEL}{entity_type}")
+        if metadata:
+            labels.append(f"{_METADATA_LABEL}{_encode_metadata(metadata)}")
+        if labels:
+            argv += ["--labels", ",".join(labels)]
         argv.append("--silent")
         return (self._call(argv).stdout or "").strip()
 
@@ -254,6 +296,7 @@ class BeadsBackend:
                 if frm == board_id and to in id_to_key
             )
             labels = self._labels_of(board_id)
+            md_token = _label_value(labels, _METADATA_LABEL)
             records.append(
                 EntityRecord(
                     id=key,
@@ -262,6 +305,7 @@ class BeadsBackend:
                     phase_status=_label_value(labels, _PHASE_LABEL),
                     state=_label_value(labels, _STATE_LABEL),
                     blocked_reason=_label_value(labels, _REASON_LABEL),
+                    metadata=_decode_metadata(md_token) if md_token else {},
                 )
             )
         return records
@@ -270,9 +314,11 @@ class BeadsBackend:
 
     def register_entities(self, entities: Iterable[EntityRecord]) -> RegisterResult:
         entities = list(entities)
-        # Validate every id up front so a malformed id fails before any br write.
+        # Validate every id + metadata up front so a malformed id or a
+        # non-serializable bag fails before any br write (no label reaches argv).
         for ent in entities:
             validate_entity_id(ent.id)
+            validate_metadata(ent.metadata)
             for up in ent.upstreams:
                 validate_entity_id(up)
 
@@ -283,7 +329,9 @@ class BeadsBackend:
                 result.unchanged.append(ent.id)
             else:
                 # entity-type label is part of the dedupe key (title+label).
-                index[ent.id] = self._create_epic(ent.id, ent.entity_type)
+                index[ent.id] = self._create_epic(
+                    ent.id, ent.entity_type, ent.metadata
+                )
                 result.created.append(ent.id)
 
         # Persist declared upstreams as br dep edges so a later list round-trips.
