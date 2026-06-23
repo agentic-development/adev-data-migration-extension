@@ -665,6 +665,24 @@ def test_store_upsert_carries_lineage_upstreams():
     assert by_id["transformation_pipeline:stg_orders"].upstreams == []
 
 
+def test_run_bootstrap_summary_has_store_block():
+    enum_driver, lin_driver = _eval_drivers()
+    store = _RecordingStore([])
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=FakeBackend(),
+        store=store,
+    )
+    assert summary["store"] == {
+        "created": 3,
+        "updated": 0,
+        "unchanged": 0,
+        "dangling": 0,
+    }
+
+
 def test_store_write_failure_short_circuits_registration():
     from inventory.errors import StoreError
     from phase_contract_errors import PATH_ESCAPE
