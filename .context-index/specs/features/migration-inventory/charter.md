@@ -130,7 +130,7 @@ single, authoritative, conflict-resolvable picture of its own shape.
 
 | Capability | Description | Priority | Milestone | Status |
 |-----------|-------------|----------|-----------|--------|
-| Inventory store (JSONL truth + SQLite index + sync) | Canonical git-tracked JSONL + gitignored derived SQLite index; `import`/`flush` sync; atomic single-writer | must-have | v1 | review-passed |
+| Inventory store (JSONL truth + SQLite index + sync) | Canonical git-tracked JSONL + gitignored derived SQLite index; `import`/`flush` sync; atomic single-writer | must-have | v1 | implemented |
 | `EntityRecord.metadata` bag | Add one open opaque dict to the canonical record *(approval gate)* | must-have | v1 | review-passed |
 | Typed-node graph core + chokepoint | `InventoryGraph` + `_add_typed_node` + closed `NODE_TYPES` + grep guard test | must-have | v1 | review-passed |
 | Pluggable graph backend (rustworkx + stdlib) | Two backends behind one interface, selected by availability | must-have | v1 | review-passed |

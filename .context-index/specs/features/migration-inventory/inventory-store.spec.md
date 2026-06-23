@@ -1,12 +1,30 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "4c459fa"
+  files:
+    - .gitignore
+    - extensions/data-migration/engine/inventory/__init__.py
+    - extensions/data-migration/engine/inventory/__main__.py
+    - extensions/data-migration/engine/inventory/db.py
+    - extensions/data-migration/engine/inventory/errors.py
+    - extensions/data-migration/engine/inventory/jsonl_io.py
+    - extensions/data-migration/engine/inventory/record.py
+    - extensions/data-migration/engine/inventory/store.py
+    - extensions/data-migration/engine/tests/test_inventory_db.py
+    - extensions/data-migration/engine/tests/test_inventory_fixture_target.py
+    - extensions/data-migration/engine/tests/test_inventory_jsonl_io.py
+    - extensions/data-migration/engine/tests/test_inventory_path_safety.py
+    - extensions/data-migration/engine/tests/test_inventory_record.py
+    - extensions/data-migration/engine/tests/test_inventory_store.py
+  computed-at: "2026-06-23T14:03:48.072Z"
 ---
 
 # Live Spec: Inventory Store (JSONL source of truth + derived SQLite index + sync)
