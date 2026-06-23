@@ -31,6 +31,10 @@ INVALID_METADATA = "INVALID_METADATA"
 INVALID_NODE_TYPE = "INVALID_NODE_TYPE"
 MALFORMED_JSONL = "MALFORMED_JSONL"
 SCHEMA_MIGRATION_FAILED = "SCHEMA_MIGRATION_FAILED"
+# Raised when a rustworkx-only extended algorithm is invoked on a backend that does
+# not provide it (e.g. the stdlib backend). Fail visibly (Principle 6) naming the
+# unsupported algorithm rather than returning a wrong/empty answer. Exit code 2.
+BACKEND_UNSUPPORTED = "BACKEND_UNSUPPORTED"
 
 # Validation / fail-fast failures map to exit code 2 under the 0/1/2 convention.
 DEFAULT_EXIT_CODE = 2
@@ -42,6 +46,7 @@ __all__ = [
     "INVALID_NODE_TYPE",
     "MALFORMED_JSONL",
     "SCHEMA_MIGRATION_FAILED",
+    "BACKEND_UNSUPPORTED",
     "DEFAULT_EXIT_CODE",
     "StoreError",
     "bound_echo",
