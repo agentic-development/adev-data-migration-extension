@@ -1,12 +1,31 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "926ea56"
+  files:
+    - .context-index/adrs/0001-rustworkx-optional-graph-backend.md
+    - .context-index/constitution.md
+    - .context-index/platform-context.yaml
+    - extensions/data-migration/engine/inventory/__init__.py
+    - extensions/data-migration/engine/inventory/backends/__init__.py
+    - extensions/data-migration/engine/inventory/backends/base.py
+    - extensions/data-migration/engine/inventory/backends/factory.py
+    - extensions/data-migration/engine/inventory/backends/rustworkx_backend.py
+    - extensions/data-migration/engine/inventory/backends/stdlib.py
+    - extensions/data-migration/engine/inventory/errors.py
+    - extensions/data-migration/engine/pyproject.toml
+    - extensions/data-migration/engine/tests/test_graph_backend_parity.py
+    - extensions/data-migration/engine/tests/test_graph_backend_rustworkx.py
+    - extensions/data-migration/engine/tests/test_graph_backend_selection.py
+    - extensions/data-migration/engine/tests/test_graph_backend_stdlib.py
+  computed-at: "2026-06-23T00:00:00.000Z"
 ---
 
 # Live Spec: Pluggable graph backend (rustworkx + stdlib) with parity suite
