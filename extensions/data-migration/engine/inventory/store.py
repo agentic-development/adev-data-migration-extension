@@ -32,7 +32,7 @@ from phase_contract_errors import PATH_ESCAPE
 from . import db as db_mod
 from .errors import DUPLICATE_ENTITY_ID, StoreError
 from .jsonl_io import read_jsonl, write_jsonl
-from .record import StoreRecord, to_canonical_jsonl
+from .record import StoreRecord, to_canonical_json, to_canonical_jsonl
 
 _JSONL_NAME = "inventory.jsonl"
 _DB_NAME = "inventory.db"
@@ -216,6 +216,76 @@ class InventoryStore:
         write_jsonl(jsonl_path, records)
         return {"operation": "write", "dry_run": False, "entity_count": len(records)}
 
+    def upsert(self, records: List[StoreRecord]) -> Dict[str, object]:
+        """Merge a carried record set into the store by id (subset-safe upsert).
+
+        The single-writer entrypoint bootstrap calls: the read-existing → merge-
+        carried-by-id → write step lives entirely inside the store module (so a
+        consumer never touches ``inventory.jsonl``/``inventory.db`` directly —
+        the access-surface guard stays green).
+
+        Semantics (spec Behavioral Contract paras 1-3):
+
+        * the carried set must be internally unique — a duplicate id WITHIN
+          ``records`` raises ``DUPLICATE_ENTITY_ID`` naming the id (the carried
+          set is validated *before* any merge);
+        * each carried record replaces its same-id existing record **wholesale**
+          (upstreams/metadata the new value omits are dropped for that entity).
+          De-duping carried-over-existing by id here makes a re-bootstrap a normal
+          update, never a ``DUPLICATE_ENTITY_ID`` against the prior write;
+        * entities **outside** the carried id-set are preserved untouched, so a
+          ``--limit`` / ``--pipelines`` subset never drops the rest of the store;
+        * the merged set is written via :meth:`write` (the existing single-writer
+          path: id/metadata validation, DB land, atomic canonical JSONL flush).
+          ``write`` re-runs the duplicate guard over the full merged set, which is
+          safe because the merge already deduped carried-over-existing by id.
+
+        Honors ``--dry-run``: the counts are computed (so the summary reports
+        intended writes) but :meth:`write` no-ops, so nothing lands on disk.
+
+        Returns ``{operation, dry_run, created[], updated[], unchanged[],
+        dangling_upstreams[], dangling_upstream_count}`` — id lists sorted for
+        determinism.
+        """
+        # 1. The carried set must be internally unique (before any merge).
+        _detect_duplicates(records)
+
+        # 2. Read existing truth (rebuilds the DB from JSONL if stale; [] when fresh).
+        existing = self.read()
+        existing_by_id = {rec.id: rec for rec in existing}
+        carried_ids = {rec.id for rec in records}
+
+        # 3. Classify each carried record vs. the existing store (byte-exact).
+        created: List[str] = []
+        updated: List[str] = []
+        unchanged: List[str] = []
+        for rec in records:
+            prior = existing_by_id.get(rec.id)
+            if prior is None:
+                created.append(rec.id)
+            elif to_canonical_json(prior) == to_canonical_json(rec):
+                unchanged.append(rec.id)
+            else:
+                updated.append(rec.id)
+
+        # 4. Merge: preserve non-carried existing entries + overlay carried by id.
+        merged = [rec for rec in existing if rec.id not in carried_ids]
+        merged.extend(records)
+
+        # 5. Write through the single-writer path (no-op under dry_run).
+        self.write(merged)
+
+        dangling = _dangling_upstreams(merged)
+        return {
+            "operation": "upsert",
+            "dry_run": self.dry_run,
+            "created": sorted(created),
+            "updated": sorted(updated),
+            "unchanged": sorted(unchanged),
+            "dangling_upstreams": dangling,
+            "dangling_upstream_count": len(dangling),
+        }
+
     def filter_ids_by_metadata(self, pairs) -> "set[str]":
         """Return ids whose ``metadata[key] == value`` for **every** ``(key, value)``.
 
@@ -255,9 +325,18 @@ class InventoryStore:
 
         Rebuilds the DB from JSONL when it is missing, and re-imports when the JSONL
         content hash differs from the DB's recorded source hash (e.g. after a merge).
+
+        On a store with no committed truth (no JSONL) and no derived DB, returns
+        ``[]`` — there is nothing to serve. This also keeps a dry-run read over a
+        brand-new store from trying to open a DB it is forbidden to create.
         """
         if not self._is_fresh():
+            if not self.jsonl_path.exists() and not self.db_path.exists():
+                return []
             self.import_jsonl()
+        if not self.db_path.exists():
+            # import_jsonl no-op'd (dry-run) without landing a DB; nothing to serve.
+            return []
         conn = self._open_db_guarded()
         try:
             return db_mod.read_records(conn)

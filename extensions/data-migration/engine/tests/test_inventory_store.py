@@ -123,6 +123,114 @@ def test_dry_run_writes_nothing(tmp_path):
     assert not (store_dir / "inventory.db").exists()  # nothing written
 
 
+# --- bootstrap-writes-inventory-store: subset-safe upsert -----------------
+
+
+def test_upsert_is_subset_safe(tmp_path):
+    """Seed {A, B}; upsert([B', C]); store holds {A, B', C} — A untouched,
+    B replaced wholesale (old upstreams gone), C created."""
+    store_dir = tmp_path / "inventory"
+    _seed_jsonl(
+        store_dir,
+        [
+            StoreRecord(id="t:a", entity_type="t", upstreams=[]),
+            StoreRecord(id="t:b", entity_type="t", upstreams=["t:a"]),
+        ],
+    )
+    store = _store(tmp_path)
+    summary = store.upsert(
+        [
+            StoreRecord(id="t:b", entity_type="t", upstreams=[]),  # B' drops t:a
+            StoreRecord(id="t:c", entity_type="t", upstreams=["t:b"]),
+        ]
+    )
+    by_id = {r.id: r for r in store.read()}
+    assert set(by_id) == {"t:a", "t:b", "t:c"}
+    assert by_id["t:a"].upstreams == []  # untouched
+    assert by_id["t:b"].upstreams == []  # replaced wholesale (t:a upstream gone)
+    assert by_id["t:c"].upstreams == ["t:b"]  # created
+    assert summary["created"] == ["t:c"]
+    assert summary["updated"] == ["t:b"]
+    assert summary["unchanged"] == []
+
+
+def test_upsert_carried_over_existing_is_update_not_duplicate(tmp_path):
+    """upsert([X]) over a store already holding X succeeds as updated, NOT a
+    DUPLICATE_ENTITY_ID."""
+    store_dir = tmp_path / "inventory"
+    _seed_jsonl(store_dir, [StoreRecord(id="t:x", entity_type="t", upstreams=[])])
+    store = _store(tmp_path)
+    summary = store.upsert(
+        [StoreRecord(id="t:x", entity_type="t", upstreams=["t:y"])]
+    )
+    assert summary["updated"] == ["t:x"]
+    assert summary["created"] == []
+
+
+def test_upsert_duplicate_within_carried_set_raises(tmp_path):
+    """A duplicate id WITHIN the carried set raises DUPLICATE_ENTITY_ID naming X."""
+    store = _store(tmp_path)
+    with pytest.raises(StoreError) as e:
+        store.upsert(
+            [
+                StoreRecord(id="t:x", entity_type="t"),
+                StoreRecord(id="t:x", entity_type="t"),
+            ]
+        )
+    assert e.value.code == "DUPLICATE_ENTITY_ID"
+    assert "t:x" in str(e.value)
+
+
+def test_upsert_is_idempotent_byte_stable(tmp_path):
+    """upsert(recs) twice over unchanged inputs leaves byte-stable JSONL and the
+    second run reports all unchanged."""
+    store = _store(tmp_path)
+    recs = [
+        StoreRecord(id="t:b", entity_type="t", upstreams=["t:a"]),
+        StoreRecord(id="t:a", entity_type="t"),
+    ]
+    store.upsert(recs)
+    jsonl = tmp_path / "inventory" / "inventory.jsonl"
+    first = jsonl.read_bytes()
+    summary2 = store.upsert(recs)
+    assert jsonl.read_bytes() == first  # byte-stable
+    assert sorted(summary2["unchanged"]) == ["t:a", "t:b"]
+    assert summary2["created"] == []
+    assert summary2["updated"] == []
+
+
+def test_upsert_returns_summary_counts(tmp_path):
+    """upsert returns created/updated/unchanged/dangling_upstreams/count keys."""
+    store = _store(tmp_path)
+    summary = store.upsert(
+        [StoreRecord(id="t:b", entity_type="t", upstreams=["t:missing"])]
+    )
+    assert set(summary) >= {
+        "operation",
+        "dry_run",
+        "created",
+        "updated",
+        "unchanged",
+        "dangling_upstreams",
+        "dangling_upstream_count",
+    }
+    assert summary["operation"] == "upsert"
+    assert summary["created"] == ["t:b"]
+    assert summary["dangling_upstream_count"] == 1
+    assert any("t:missing" in d for d in summary["dangling_upstreams"])
+
+
+def test_upsert_dry_run_writes_nothing(tmp_path):
+    """A dry-run upsert reports intended writes but writes no JSONL/DB."""
+    store_dir = tmp_path / "inventory"
+    store = InventoryStore(project_root=tmp_path, store_dir="inventory", dry_run=True)
+    summary = store.upsert([StoreRecord(id="t:a", entity_type="t")])
+    assert summary["dry_run"] is True
+    assert summary["created"] == ["t:a"]
+    assert not (store_dir / "inventory.jsonl").exists()
+    assert not (store_dir / "inventory.db").exists()
+
+
 # --- Task 9: .gitignore derived-index entries -----------------------------
 
 
