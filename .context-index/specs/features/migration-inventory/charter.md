@@ -136,7 +136,7 @@ single, authoritative, conflict-resolvable picture of its own shape.
 | Pluggable graph backend (rustworkx + stdlib) | Two backends behind one interface, selected by availability | must-have | v1 | validated |
 | Backend parity test suite | One suite asserting identical results across both backends | must-have | v1 | validated |
 | Multi-verb read CLI | `ready`/`deps`/`upstream`/`downstream`/`blockers`/`requires`/`show`/`metrics`/`lineage`; `--dry-run`; JSON; `--attr` filter | must-have | v1 | implemented |
-| Controlled driver write surface | `set-metadata`/`add-dep`/`remove-dep` single-writer verbs | must-have | v1 | review-passed |
+| Controlled driver write surface | `set-metadata`/`add-dep`/`remove-dep` single-writer verbs | must-have | v1 | implemented |
 | Access-surface guard test | Build-failing check forbidding direct DB/JSONL reads outside the module | must-have | v1 | review-passed |
 
 ## Deferred Capabilities

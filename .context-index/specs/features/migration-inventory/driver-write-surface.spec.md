@@ -1,12 +1,25 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "fb50162"
+  files:
+    - extensions/data-migration/engine/bin/inventory_write.py
+    - extensions/data-migration/engine/inventory/__init__.py
+    - extensions/data-migration/engine/inventory/errors.py
+    - extensions/data-migration/engine/inventory/write_cli.py
+    - extensions/data-migration/engine/tests/test_inventory_write_atomicity.py
+    - extensions/data-migration/engine/tests/test_inventory_write_bounds.py
+    - extensions/data-migration/engine/tests/test_inventory_write_cli.py
+    - extensions/data-migration/engine/tests/test_inventory_write_cycle.py
+    - extensions/data-migration/engine/tests/test_inventory_write_fixture_target.py
+  computed-at: "2026-06-23T16:23:59.755Z"
 ---
 
 # Live Spec: Controlled driver write surface (set-metadata / add-dep / remove-dep)
