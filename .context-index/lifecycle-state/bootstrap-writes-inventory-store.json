@@ -1,0 +1,33 @@
+{
+  "spec": ".context-index/specs/features/migration-skills/bootstrap-writes-inventory-store.spec.md",
+  "milestone": null,
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-23T17:08:38.944Z"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-23T17:14:00.335Z",
+      "verdict": "plan-created"
+    },
+    {
+      "name": "route",
+      "status": "skipped",
+      "timestamp": "2026-06-23T17:14:00.381Z"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-23T17:08:38.898Z",
+  "updated": "2026-06-23T17:14:00.381Z"
+}

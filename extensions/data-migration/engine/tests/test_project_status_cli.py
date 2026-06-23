@@ -3,6 +3,8 @@
 Exercises the thin CLI driver wrapping ``backend_projection.project``:
 
 * a successful projection prints a JSON summary and exits 0;
+* the desired set derives from the **inventory store** (``--store-dir``) while the
+  current view + sink is the **task backend** (``--backend``) — two distinct sources;
 * ``--dry-run`` computes the diff and prints the summary but issues zero StatusSink
   writes (empty ``call_log``);
 * a StatusSink call failure surfaces ``BACKEND_PROJECTION_ERROR:<entity>`` on stderr
@@ -19,6 +21,8 @@ import project_status
 from backends.errors import STATUS_SINK_UNAVAILABLE, BackendError
 from backends.fake import FakeBackend
 from backends.types import EntityRecord
+from inventory.record import StoreRecord
+from inventory.store import InventoryStore
 from lifecycle_log import append_transition
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -241,3 +245,84 @@ def test_unknown_backend_exit_2(tmp_path, capsys):
     err = capsys.readouterr().err
     assert code == 2
     assert err.startswith("UNKNOWN_BACKEND")
+
+
+# ---------------------------------------------------------------------------
+# Two-source model: desired from the inventory store (--store-dir), current +
+# sink from the task backend (--backend).
+# ---------------------------------------------------------------------------
+
+
+def _seed_store(tmp_path):
+    InventoryStore(tmp_path, "inventory").write(
+        [StoreRecord(id=s, entity_type="ingestion_pipeline") for s in _STAGING]
+        + [
+            StoreRecord(
+                id=_SUMMARY,
+                entity_type="transformation_pipeline",
+                upstreams=list(_STAGING),
+            )
+        ]
+    )
+
+
+def test_desired_from_store_current_from_backend(tmp_path, capsys):
+    # Desired topology/status derive from the seeded STORE; the backend (current + sink)
+    # has the entities registered but no phase status. project() must upsert the
+    # store-derived truth onto the backend.
+    contract, log_dir = _stage(tmp_path)
+    _seed_store(tmp_path)
+    backend = _backend()  # entities registered; distinct from the store
+    for s in _STAGING:
+        _stamp(tmp_path, log_dir, s, "VERIFY")
+
+    # Inject ONLY the sink (the backend); desired source defaults to the store.
+    code = project_status.run(
+        _args(tmp_path, contract, log_dir), sink=backend
+    )
+    assert code == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["status_upserts"] >= len(_STAGING)
+    projected = {p[1][0] for p in backend.call_log if p[0] == "upsert_status"}
+    assert set(_STAGING) <= projected
+
+
+def test_store_dir_flag_parsed(tmp_path):
+    contract, log_dir = _stage(tmp_path)
+    args = project_status._build_parser().parse_args(
+        [
+            "--project-root",
+            str(tmp_path),
+            "--contract",
+            str(contract),
+            "--log-dir",
+            str(log_dir),
+            "--store-dir",
+            "inventory",
+        ]
+    )
+    assert args.store_dir == "inventory"
+
+
+def test_dry_run_two_source_no_writes(tmp_path, capsys):
+    # --dry-run still issues zero StatusSink writes with the two-source model.
+    contract, log_dir = _stage(tmp_path)
+    _seed_store(tmp_path)
+    backend = _backend()
+    for s in _STAGING:
+        _stamp(tmp_path, log_dir, s, "LOAD")
+    _stamp(tmp_path, log_dir, _SUMMARY, "MODEL")
+
+    code = project_status.run(
+        _args(tmp_path, contract, log_dir, "--dry-run"), sink=backend
+    )
+    assert code == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["dry_run"] is True
+    assert summary["status_upserts"] >= 1
+    mutating = [
+        n
+        for n, _ in backend.call_log
+        if n in {"upsert_status", "set_blocked_reason", "sync_edges"}
+    ]
+    assert mutating == []

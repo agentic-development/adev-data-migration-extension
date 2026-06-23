@@ -23,6 +23,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_project_status_cli.py
     - extensions/data-migration/engine/tests/test_projection_fixture_target.py
   computed-at: "2026-06-03T22:38:51.766Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

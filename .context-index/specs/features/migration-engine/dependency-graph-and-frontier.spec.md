@@ -28,6 +28,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_phase_blocked.py
     - extensions/data-migration/engine/tests/test_phase_ready.py
   computed-at: "2026-06-03T22:19:45.889Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract

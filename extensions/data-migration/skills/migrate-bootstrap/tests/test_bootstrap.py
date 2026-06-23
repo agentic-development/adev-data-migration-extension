@@ -424,6 +424,25 @@ def _cfg():
     )
 
 
+class _NoopStore:
+    """A minimal store double for tests that only assert backend/summary behavior.
+
+    Records nothing and returns an empty upsert summary, so the store stage is a
+    no-op for the legacy backend-focused tests.
+    """
+
+    def upsert(self, records):
+        return {
+            "operation": "upsert",
+            "dry_run": False,
+            "created": [],
+            "updated": [],
+            "unchanged": [],
+            "dangling_upstreams": [],
+            "dangling_upstream_count": 0,
+        }
+
+
 def test_run_bootstrap_summary_shape_and_handoff():
     enum_driver, lin_driver = _eval_drivers()
     backend = FakeBackend()
@@ -432,6 +451,7 @@ def test_run_bootstrap_summary_shape_and_handoff():
         enumerate_driver=enum_driver,
         lineage_driver=lin_driver,
         registrar=backend,
+        store=_NoopStore(),
     )
     for key in (
         "charter",
@@ -463,6 +483,7 @@ def test_run_bootstrap_dry_run_registers_nothing():
         enumerate_driver=enum_driver,
         lineage_driver=lin_driver,
         registrar=backend,
+        store=_NoopStore(),
         dry_run=True,
     )
     assert summary["dry_run"] is True
@@ -482,6 +503,7 @@ def test_run_bootstrap_graph_only_skips_registration():
         enumerate_driver=enum_driver,
         lineage_driver=lin_driver,
         registrar=backend,
+        store=_NoopStore(),
         graph_only=True,
     )
     assert summary["graph_only"] is True
@@ -498,6 +520,7 @@ def test_run_bootstrap_summary_is_json_serializable_and_bounded():
         enumerate_driver=enum_driver,
         lineage_driver=lin_driver,
         registrar=backend,
+        store=_NoopStore(),
     )
     # The structured summary must round-trip through JSON (no exotic types).
     encoded = json.dumps(summary)
@@ -527,11 +550,161 @@ def test_run_bootstrap_sanitizes_control_chars_in_entity_strings():
         enumerate_driver=enum_driver,
         lineage_driver=lin_driver,
         registrar=backend,
+        store=_NoopStore(),
     )
     assert summary["dangling_upstreams"] == ["transformation_pipeline:ghost"]
     for item in summary["dangling_upstreams"]:
         assert item == item.strip()
         assert all(ord(ch) >= 32 for ch in item)
+
+
+# --------------------------------------------------------------------------
+# bootstrap-writes-inventory-store: store stage (upsert before register)
+# --------------------------------------------------------------------------
+
+
+class _RecordingStore:
+    """A fake InventoryStore capturing the upserted records and call order."""
+
+    def __init__(self, call_log):
+        self._call_log = call_log
+        self.upserted = None
+
+    def upsert(self, records):
+        self._call_log.append("store.upsert")
+        self.upserted = list(records)
+        return {
+            "operation": "upsert",
+            "dry_run": False,
+            "created": sorted(r.id for r in records),
+            "updated": [],
+            "unchanged": [],
+            "dangling_upstreams": [],
+            "dangling_upstream_count": 0,
+        }
+
+
+class _RecordingRegistrar(FakeBackend):
+    """A FakeBackend that records register ordering relative to the store."""
+
+    def __init__(self, call_log):
+        super().__init__()
+        self._order_log = call_log
+
+    def register_entities(self, entities):
+        self._order_log.append("registrar.register_entities")
+        return super().register_entities(entities)
+
+
+def test_store_upsert_runs_before_backend_register():
+    enum_driver, lin_driver = _eval_drivers()
+    call_log: list[str] = []
+    store = _RecordingStore(call_log)
+    registrar = _RecordingRegistrar(call_log)
+    bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=registrar,
+        store=store,
+    )
+    assert call_log[0] == "store.upsert"
+    assert "registrar.register_entities" in call_log
+    assert call_log.index("store.upsert") < call_log.index(
+        "registrar.register_entities"
+    )
+
+
+def test_store_upsert_passes_through_metadata():
+    entities = [
+        EntityRecord(
+            id="transformation_pipeline:withmeta",
+            entity_type="transformation_pipeline",
+            metadata={"k": "v"},
+        ),
+        EntityRecord(
+            id="transformation_pipeline:nometa",
+            entity_type="transformation_pipeline",
+        ),
+    ]
+
+    def enum_driver(config):
+        return list(entities)
+
+    def lin_driver(entity):
+        return []
+
+    store = _RecordingStore([])
+    bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=FakeBackend(),
+        store=store,
+    )
+    by_id = {r.id: r for r in store.upserted}
+    assert by_id["transformation_pipeline:withmeta"].metadata == {"k": "v"}
+    assert by_id["transformation_pipeline:nometa"].metadata == {}
+
+
+def test_store_upsert_carries_lineage_upstreams():
+    enum_driver, lin_driver = _eval_drivers()
+    store = _RecordingStore([])
+    bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=FakeBackend(),
+        store=store,
+    )
+    by_id = {r.id: r for r in store.upserted}
+    assert by_id["transformation_pipeline:order_summary"].upstreams == [
+        "transformation_pipeline:stg_customers",
+        "transformation_pipeline:stg_orders",
+    ]
+    assert by_id["transformation_pipeline:stg_orders"].upstreams == []
+
+
+def test_run_bootstrap_summary_has_store_block():
+    enum_driver, lin_driver = _eval_drivers()
+    store = _RecordingStore([])
+    summary = bootstrap.run_bootstrap(
+        _cfg(),
+        enumerate_driver=enum_driver,
+        lineage_driver=lin_driver,
+        registrar=FakeBackend(),
+        store=store,
+    )
+    assert summary["store"] == {
+        "created": 3,
+        "updated": 0,
+        "unchanged": 0,
+        "dangling": 0,
+    }
+
+
+def test_store_write_failure_short_circuits_registration():
+    from inventory.errors import StoreError
+    from phase_contract_errors import PATH_ESCAPE
+
+    enum_driver, lin_driver = _eval_drivers()
+
+    class _FailingStore:
+        def upsert(self, records):
+            raise StoreError(PATH_ESCAPE, "boom")
+
+    registrar = FakeBackend()
+    with pytest.raises(StoreError) as exc:
+        bootstrap.run_bootstrap(
+            _cfg(),
+            enumerate_driver=enum_driver,
+            lineage_driver=lin_driver,
+            registrar=registrar,
+            store=_FailingStore(),
+        )
+    assert exc.value.code == "PATH_ESCAPE"
+    # Registration never ran.
+    assert registrar.call_log == []
 
 
 # --------------------------------------------------------------------------

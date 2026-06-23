@@ -2,14 +2,18 @@
 
 This is the engine's only write path to a task backend. It wraps
 ``backend_projection.project``: derive each entity's ``(phase, state, reason?)`` and the
-``depends_on`` edge set from the lifecycle log + contract, diff against the backend's
-current view, and emit only the changed ``StatusSink`` mutations
-(``upsert_status`` / ``set_blocked_reason`` / ``sync_edges``). Projection is one-way and
-idempotent — the lifecycle log is never mutated (it is read-only here).
+``depends_on`` edge set from the **inventory store** (the system of record, via
+``InventoryStoreSource`` over ``--store-dir``) + the lifecycle log + contract, diff that
+desired view against the **task backend's** current view, and emit only the changed
+``StatusSink`` mutations (``upsert_status`` / ``set_blocked_reason`` / ``sync_edges``).
+Projection is one-way and idempotent — the lifecycle log is never mutated (read-only).
 
-Backend resolution goes through ``backends.factory.resolve_backend`` (one adapter
-instance serving both the ``EntitySource`` read and the ``StatusSink`` write), so the CLI
-never names a concrete backend (constitution Principle 3).
+Two distinct sources (spec Acceptance Criterion 3): the *desired* set reads the
+inventory store; the *current* view reads the task backend. Backend resolution goes
+through ``backends.factory.resolve_backend`` (the adapter serves the current-view
+``EntitySource`` read and the ``StatusSink`` write), so the CLI never names a concrete
+backend (constitution Principle 3). The store is read only via the ``InventoryStore`` API
+(through ``InventoryStoreSource``), so the access-surface guard stays green.
 
 Exit-code convention (engine-wide): success → 0 with a JSON summary on stdout. Named
 hard faults fail fast exit 2 with ``CODE:message`` on stderr and **no partial output**:
@@ -30,7 +34,8 @@ Usage::
 
     python project_status.py [--project-root .] \\
         [--contract contracts/migration-phases.yaml] \\
-        [--log-dir .context-index/migration-state] [--backend fake] [--dry-run]
+        [--log-dir .context-index/migration-state] \\
+        [--store-dir inventory] [--backend fake] [--dry-run]
 """
 
 from __future__ import annotations
@@ -45,6 +50,8 @@ import probe_phase
 from backends.errors import STATUS_SINK_UNAVAILABLE, BackendError
 from backends.factory import resolve_backend
 from backends.roles import StatusSink
+from inventory.errors import StoreError
+from inventory.source import InventoryStoreSource
 from lifecycle_errors import LifecycleError
 from lifecycle_log import DEFAULT_LOG_DIR
 from path_safety import PathEscape
@@ -93,29 +100,45 @@ def _make_probe(probe_timeout: float):
 
 
 def _resolve_adapter(args, source, sink):
-    """Return ``(source, sink)``, resolving from ``--backend`` when not injected.
+    """Return ``(desired_source, current_source, sink)`` for the two-source projection.
 
-    A single adapter instance serves both roles. When nothing is injected, the factory
-    resolves one adapter for both. When a ``source`` is injected but no ``sink``, the
-    injected adapter is used as the sink (the same instance serves both roles) — it is
-    **not** silently replaced by a freshly resolved backend. When the resulting ``sink``
-    does not satisfy the ``StatusSink`` Protocol, fail fast with
+    The *desired* set comes from the inventory store; the *current* view + the
+    ``StatusSink`` write target come from the task backend. Resolution:
+
+    * ``desired_source`` — the injected ``source`` (tests) or, by default, an
+      :class:`InventoryStoreSource` over ``--store-dir`` (the store is the system of
+      record for topology — Principle 3). Never the task backend.
+    * ``current_source`` / ``sink`` — the injected ``sink`` (tests) or a freshly
+      resolved task-backend adapter (one instance serves the current-view read and the
+      status write). When a ``source`` is injected but no ``sink``, the injected adapter
+      doubles as the current source + sink (preserving the single-injection test seam).
+
+    The desired source is NEVER silently swapped for the backend, and the backend is
+    NEVER used as the desired topology source — keeping the two sources distinct so the
+    idempotency diff compares store-truth against backend-present-state. When the
+    resulting ``sink`` does not satisfy the ``StatusSink`` Protocol, fail fast with
     ``STATUS_SINK_UNAVAILABLE`` (exit 2) — there is no projection target.
     """
-    if source is None and sink is None:
-        adapter = resolve_backend(
+    # Resolve the desired (store) source.
+    if source is not None:
+        desired_source = source
+    else:
+        desired_source = InventoryStoreSource(args.project_root, args.store_dir)
+
+    # Resolve the current-view source + sink (the task backend).
+    if sink is not None:
+        current_source = sink
+    elif source is not None:
+        # Only a source was injected: reuse it as the current source + sink.
+        current_source = source
+    else:
+        current_source = resolve_backend(
             {"backend": args.backend, "project_root": args.project_root}
         )
-        source = adapter
-        sink = adapter
-    elif sink is None:
-        # A source was injected; reuse it as the sink (one adapter, both roles).
-        sink = source
-    elif source is None:
-        source = sink
-    if not isinstance(sink, StatusSink):
+
+    if not isinstance(current_source, StatusSink):
         raise BackendError(STATUS_SINK_UNAVAILABLE, args.backend)
-    return source, sink
+    return desired_source, current_source, current_source
 
 
 def run(args: argparse.Namespace, *, source=None, sink=None) -> int:
@@ -131,15 +154,15 @@ def run(args: argparse.Namespace, *, source=None, sink=None) -> int:
     gate_phase = (contract.get("dependencies") or {}).get(
         "default_required_upstream_phase"
     )
-    src, snk = _resolve_adapter(args, source, sink)
+    desired_src, current_src, snk = _resolve_adapter(args, source, sink)
     probe = _make_probe(args.probe_timeout)
 
     if args.dry_run:
-        # Compute the diff against the live backend view but issue zero writes.
+        # Compute the diff: desired from the store, current from the backend. Zero writes.
         desired = bp.derive_desired_status(
-            contract, src, args.project_root, args.log_dir, gate_phase, probe=probe
+            contract, desired_src, args.project_root, args.log_dir, gate_phase, probe=probe
         )
-        current = bp._current_status(src)
+        current = bp._current_status(current_src)
         status_changes = sum(
             1
             for eid, want in desired.items()
@@ -165,8 +188,8 @@ def run(args: argparse.Namespace, *, source=None, sink=None) -> int:
             )
             != (want.phase, want.state, want.reason)
         )
-        desired_edges = bp.derive_desired_edges(src)
-        cur_edges = bp._current_edges(src)
+        desired_edges = bp.derive_desired_edges(desired_src)
+        cur_edges = bp._current_edges(current_src)
         edge_syncs = 0 if desired_edges == cur_edges else 1
         summary = {
             "status_upserts": status_changes,
@@ -178,7 +201,14 @@ def run(args: argparse.Namespace, *, source=None, sink=None) -> int:
         return 0
 
     result = bp.project(
-        contract, src, snk, args.project_root, args.log_dir, gate_phase, probe=probe
+        contract,
+        desired_src,
+        current_src,
+        snk,
+        args.project_root,
+        args.log_dir,
+        gate_phase,
+        probe=probe,
     )
     print(
         json.dumps(
@@ -201,6 +231,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--project-root", default=".")
     parser.add_argument("--contract", default=None)
     parser.add_argument("--log-dir", dest="log_dir", default=DEFAULT_LOG_DIR)
+    parser.add_argument("--store-dir", dest="store_dir", default="inventory")
     parser.add_argument("--backend", default="fake")
     parser.add_argument(
         "--dry-run",
@@ -223,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     try:
         return run(args)
-    except (LifecycleError, PathEscape, ContractError, BackendError) as exc:
+    except (LifecycleError, PathEscape, ContractError, BackendError, StoreError) as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
 

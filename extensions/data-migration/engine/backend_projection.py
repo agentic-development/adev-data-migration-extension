@@ -102,7 +102,7 @@ def _blocked_reason_for(entity_id: str, blocked: dict) -> Optional[str]:
 
 def derive_desired_status(
     contract: dict,
-    source: EntitySource,
+    desired_source: EntitySource,
     project_root: str,
     log_dir: str,
     gate_phase: Optional[str],
@@ -111,15 +111,18 @@ def derive_desired_status(
 ) -> Dict[str, DesiredStatus]:
     """Derive each entity's desired ``(phase, state, reason?)`` from disk.
 
-    ``state = "blocked"`` (+ enumerated reason) iff the entity is in ``phase_blocked``;
-    else ``"done"`` iff the injected ``probe`` reports the current phase reached, else
-    ``"in-progress"``. Entity ids are validated (``<=128`` chars) before projection.
-    Terminal entities (no next phase) that are not blocked are projected as ``done`` at
-    their current phase when the probe reports it reached, else ``in-progress`` — the
-    same rule as any other entity.
+    The entity set + topology come from ``desired_source`` — the **inventory store**
+    (system of record), not the task backend. ``state = "blocked"`` (+ enumerated reason)
+    iff the entity is in ``phase_blocked``; else ``"done"`` iff the injected ``probe``
+    reports the current phase reached, else ``"in-progress"``. Entity ids are validated
+    (``<=128`` chars) before projection. Terminal entities (no next phase) that are not
+    blocked are projected as ``done`` at their current phase when the probe reports it
+    reached, else ``in-progress`` — the same rule as any other entity.
     """
-    entities = dg.load_entities(source)
-    blocked = dg.compute_blocked(contract, source, project_root, log_dir, gate_phase)
+    entities = dg.load_entities(desired_source)
+    blocked = dg.compute_blocked(
+        contract, desired_source, project_root, log_dir, gate_phase
+    )
     desired: Dict[str, DesiredStatus] = {}
     for ent in entities:
         entity_id = validate_entity_id(ent.id)
@@ -136,13 +139,14 @@ def derive_desired_status(
     return desired
 
 
-def derive_desired_edges(source: EntitySource) -> set:
+def derive_desired_edges(desired_source: EntitySource) -> set:
     """Derive the topology-only ``{from, to}`` ``depends_on`` edge set from upstreams.
 
-    Reuses ``dependency_graph.derive_edges``; ``required_upstream_phase`` is
-    intentionally dropped (the gate stays engine-side — spec Acceptance Criterion 3).
+    The topology comes from ``desired_source`` (the inventory store). Reuses
+    ``dependency_graph.derive_edges``; ``required_upstream_phase`` is intentionally
+    dropped (the gate stays engine-side — spec Acceptance Criterion 3).
     """
-    entities = dg.load_entities(source)
+    entities = dg.load_entities(desired_source)
     return set(dg.derive_edges(entities))
 
 
@@ -151,25 +155,29 @@ def derive_desired_edges(source: EntitySource) -> set:
 # ---------------------------------------------------------------------------
 
 
-def _current_status(source: EntitySource) -> Dict[str, Tuple[Optional[str], Optional[str], Optional[str]]]:
-    """Read the backend's current ``(phase, state, reason)`` per entity for diffing."""
+def _current_status(current_source: EntitySource) -> Dict[str, Tuple[Optional[str], Optional[str], Optional[str]]]:
+    """Read the backend's current ``(phase, state, reason)`` per entity for diffing.
+
+    ``current_source`` is the **task backend** — present-state, never topology truth —
+    so the idempotency diff compares store-desired against backend-present.
+    """
     out: Dict[str, Tuple[Optional[str], Optional[str], Optional[str]]] = {}
-    for ent in source.list_entities():
+    for ent in current_source.list_entities():
         out[ent.id] = (ent.phase_status, ent.state, ent.blocked_reason)
     return out
 
 
-def _current_edges(source: EntitySource) -> set:
+def _current_edges(current_source: EntitySource) -> set:
     """Read the backend's current edge set, preferring a native ``edges()`` view.
 
-    When the source does not expose an ``edges()`` accessor, fall back to deriving
-    edges from the served ``upstreams`` — the same topology the projection computes —
-    so the diff is still backend-agnostic.
+    ``current_source`` is the task backend. When it does not expose an ``edges()``
+    accessor, fall back to deriving edges from the served ``upstreams`` — so the diff is
+    still backend-agnostic.
     """
-    accessor = getattr(source, "edges", None)
+    accessor = getattr(current_source, "edges", None)
     if callable(accessor):
         return set(accessor())
-    return set(dg.derive_edges(source.list_entities()))
+    return set(dg.derive_edges(current_source.list_entities()))
 
 
 # ---------------------------------------------------------------------------
@@ -231,7 +239,8 @@ def project_edges(sink: StatusSink, desired_edges: set, current_edges: set) -> i
 
 def project(
     contract: dict,
-    source: EntitySource,
+    desired_source: EntitySource,
+    current_source: EntitySource,
     sink: StatusSink,
     project_root: str,
     log_dir: str,
@@ -240,6 +249,13 @@ def project(
     probe: Probe,
 ) -> ProjectionSummary:
     """Project the full lifecycle-derived view onto the backend, idempotently.
+
+    Reads two distinct sources: the **desired** entity set/topology + status derive from
+    ``desired_source`` (the inventory store, the system of record), while the **current**
+    view derives from ``current_source`` (the task backend's present state). The diff
+    compares store-truth against backend-present so the projection writes only the changed
+    ``StatusSink`` mutations — pointing both at the same source would collapse the diff to
+    zero mutations and break the projection.
 
     Runs status + edge projection, suppressing no-op mutations: a status/reason write is
     skipped when the backend already matches the desired ``(phase, state, reason)``; a
@@ -256,13 +272,13 @@ def project(
         )
 
     desired = derive_desired_status(
-        contract, source, project_root, log_dir, gate_phase, probe=probe
+        contract, desired_source, project_root, log_dir, gate_phase, probe=probe
     )
-    current = _current_status(source)
+    current = _current_status(current_source)
     status_upserts, blocked_reasons = project_status_for(sink, desired, current)
 
-    desired_edges = derive_desired_edges(source)
-    cur_edges = _current_edges(source)
+    desired_edges = derive_desired_edges(desired_source)
+    cur_edges = _current_edges(current_source)
     edge_syncs = project_edges(sink, desired_edges, cur_edges)
 
     return ProjectionSummary(

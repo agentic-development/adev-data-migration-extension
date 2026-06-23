@@ -3,9 +3,10 @@
 `data-migration` packages two orchestration skills — **`migrate-bootstrap`**
 (a set-level charter scaffolder) and **`migrate-orchestrate`** (a
 state-machine-driven migration coordinator) — together with a generic
-state-machine **engine** and a **phase-contract** template. Install it into any
-data-pipeline migration project, supply a handful of project-specific drivers,
-and drive entities through their migration phases.
+state-machine **engine**, an **inventory store** (the single source of truth for
+entity topology + metadata, with read/write CLIs), and a **phase-contract**
+template. Install it into any data-pipeline migration project, supply a handful of
+project-specific drivers, and drive entities through their migration phases.
 
 The extension is **vendor-neutral**: source system, source tech, cloud, target
 framework, and task backend are all extension points behind documented
@@ -139,6 +140,122 @@ is a constitutional violation.
 
 ---
 
+## The inventory — single source of truth for topology + metadata
+
+Every migration's entities, their `depends_on` topology, and any per-entity
+**metadata** live in one place: the **inventory store**. `migrate-bootstrap`
+populates it, the engine reads its readiness frontier from it, and you inspect or
+mutate it through two CLIs. The task backend (beads / adev-native / json) is a
+**downstream projection** — never the source of truth for topology.
+
+### Where it lives
+
+```
+<consumer-root>/inventory/
+├── inventory.jsonl     # canonical source of truth — GIT-TRACKED, one entity per line
+└── inventory.db        # derived SQLite read index — GITIGNORE IT (regenerated from JSONL)
+```
+
+The JSONL is canonical (id-sorted, key-sorted, byte-stable) so it **merges
+cleanly across branches** — the only possible conflict is two people editing the
+*same* entity. The `.db` is a disposable read accelerator rebuilt from the JSONL
+on any change (so a `git pull` is picked up automatically). Add to your
+`.gitignore`:
+
+```gitignore
+inventory/inventory.db
+inventory/inventory.db-wal
+inventory/inventory.db-shm
+```
+
+### How it gets populated
+
+`/migrate-bootstrap` upserts every enumerated entity (`id`, `entity_type`,
+`upstreams`, `metadata`) into the store **before** projecting to the task backend.
+Subset runs (`--limit` / `--pipelines`) upsert only the carried entities and
+preserve the rest; re-runs are idempotent (`--dry-run` writes nothing). You can
+also seed/edit it directly with the write CLI below.
+
+### Querying the inventory (read CLI)
+
+```bash
+python .context-index/scripts/engine/bin/inventory_query.py <verb> [id] \
+    --project-root . --store-dir inventory
+```
+
+| Verb | Returns |
+|---|---|
+| `ready` | entities whose upstreams are all resolved — the dispatch frontier |
+| `deps <id>` | the entity's declared dependency edges |
+| `upstream <id>` / `downstream <id>` | direct (one-hop) neighbours |
+| `requires <id>` | the full **transitive** upstream closure |
+| `blockers <id>` | the upstreams not yet resolved |
+| `show <id>` | the full record + node attributes (including `metadata`) |
+| `metrics` | `{node_count, edge_count, ready_count, blocked_count}` |
+| `lineage --format dot\|json` | a backend-neutral graph export (all ids escaped) |
+
+Add `--attr key=value` (repeatable, AND-combined) to any set verb to filter by
+metadata equality — keys/values are bound as SQLite parameters, so the filter is
+injection-safe. Every verb emits JSON on stdout and uses uniform exit codes
+(`0` success/no-op, `2` fail-fast; e.g. `ENTITY_NOT_FOUND` on a missing id).
+
+```bash
+$ inventory_query.py ready --store-dir inventory
+{"ready": ["ingestion_pipeline:customers", "ingestion_pipeline:orders", "ingestion_pipeline:products"]}
+
+$ inventory_query.py lineage --format dot --store-dir inventory   # pipe to Graphviz
+digraph lineage { ... }
+```
+
+### Recording facts during a migration (write CLI)
+
+```bash
+python .context-index/scripts/engine/bin/inventory_write.py <verb> \
+    --project-root . --store-dir inventory
+```
+
+| Verb | Effect |
+|---|---|
+| `set-metadata <id> key=value` | attach project data to an entity (value parsed as JSON when valid, else string) |
+| `add-dep <from> <to>` | add a dependency edge — **rejects cycle-creating edges** (`DEPENDENCY_CYCLE`, nothing written) |
+| `remove-dep <from> <to>` | remove a dependency edge |
+
+All writes go through the store as a **single writer** (atomic temp-write +
+rename → the JSONL is never left half-written), are idempotent, and honor
+`--dry-run`. This CLI is the **only** sanctioned way for a driver to mutate the
+inventory: a build-enforced guard fails the build if any code outside the store
+module reads `inventory.db` / `inventory.jsonl` directly.
+
+### The metadata bag
+
+Each entity carries an open `metadata` dict — attach anything your project needs
+(`migration_class`, `source_repo`, `schedule`, deployment status, …). The engine
+treats it as **opaque** (it never branches on the keys); only your drivers and the
+`--attr` filter interpret it. Because the JSONL is committed, put credentials in
+metadata **by environment-variable name only** — never a literal secret.
+
+### How the engine uses it
+
+The frontier CLIs (`phase_ready`, `phase_blocked`, `project_status`) read topology
+from the inventory store via a `--store-dir` flag (default `inventory/`), and
+`migrate-orchestrate` dispatches that frontier. So `inventory_query ready` and the
+orchestrator agree by construction — one source of truth, end to end. The engine
+*projects* status + edges to your task backend, but never reads topology back from
+it.
+
+### Optional acceleration (rustworkx)
+
+Graph algorithms run on a **pure-stdlib backend by default** — zero compiled
+dependencies, so the extension installs anywhere. For large graphs you may install
+the optional Rust-backed accelerator; it is selected automatically when present
+and is never required for correctness (see `adrs/0001-rustworkx-optional-graph-backend.md`):
+
+```bash
+pip install rustworkx   # optional; stdlib fallback is always available
+```
+
+---
+
 ## Worked example — install + bootstrap + run against the eval fixture
 
 The repo ships an evaluation fixture at `fixtures/adev-migrations-eval/` — a
@@ -160,8 +277,14 @@ python /tmp/eval-consumer/.context-index/scripts/engine/next_action.py --help
 
 # 3. Adapt contracts/migration-phases.yaml to your entities + drivers, then
 #    drive the migration with the installed skills:
-#      /migrate-bootstrap     # enumerate → lineage → inventory → register entities
+#      /migrate-bootstrap     # enumerate → lineage → write inventory store → register
 #      /migrate-orchestrate   # walk each entity through its phases (probe → dispatch)
+
+# 4. Inspect the inventory the bootstrap populated (and gitignore the derived DB):
+echo 'inventory/inventory.db*' >> .gitignore
+python .context-index/scripts/engine/bin/inventory_query.py metrics --store-dir inventory
+python .context-index/scripts/engine/bin/inventory_query.py ready   --store-dir inventory
+python .context-index/scripts/engine/bin/inventory_query.py lineage --format dot --store-dir inventory
 ```
 
 After step 2 the fixture's `.context-index/scripts/` holds a runnable engine and

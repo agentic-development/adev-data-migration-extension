@@ -37,8 +37,14 @@ import yaml
 
 import bootstrap
 import phase_contract
+from inventory.errors import StoreError
+from inventory.store import InventoryStore
 from path_safety import safe_resolve
 from phase_contract_errors import ContractError
+
+# Default store location (a repo-root descendant). Overridable via the charter
+# ``bootstrap.store_dir`` block — kept config-driven so no vendor path is baked in.
+_DEFAULT_STORE_DIR = "inventory"
 
 # A driver ref is exactly ``<module>:<function>`` — a dotted module path, one
 # colon, then an identifier. No path separators or whitespace.
@@ -216,16 +222,33 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         pipelines: Optional[List[str]] = (
             [s for s in args.pipelines.split(",") if s] if args.pipelines else None
         )
+        # Construct the inventory store (the source of truth bootstrap upserts
+        # before the backend projection). The store dir comes from the charter
+        # ``bootstrap.store_dir`` (default ``inventory/``); path-safety is enforced
+        # inside the store (no pre-validation here). ``--dry-run`` opens it in
+        # dry-run mode so nothing is written.
+        store_dir = raw.get("store_dir") or _DEFAULT_STORE_DIR
+        store = InventoryStore(
+            project_root=args.project_root,
+            store_dir=store_dir,
+            dry_run=args.dry_run,
+        )
         summary = bootstrap.run_bootstrap(
             cfg,
             enumerate_driver=enumerate_driver,
             lineage_driver=lineage_driver,
             registrar=registrar,
+            store=store,
             limit=args.limit,
             pipelines=pipelines,
             dry_run=args.dry_run,
             graph_only=args.graph_only,
         )
+    except StoreError as err:
+        # A store-write fault (path escape / invalid id / duplicate) fails fast
+        # with its named code before registration; surface it with its exit code.
+        print(str(err), file=sys.stderr)
+        return err.exit_code
     except bootstrap.BootstrapError as err:
         print(str(err), file=sys.stderr)
         return err.exit_code

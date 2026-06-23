@@ -33,6 +33,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from backends.factory import resolve_backend
 from backends.roles import EdgeResult, EntityRegistrar, RegisterResult
 from backends.types import DependencyEdge, EntityRecord, validate_entity_id
+from inventory.record import StoreRecord
 
 # Re-exported so the skill's public surface (and tests) reference the edge type
 # through ``bootstrap`` without reaching into the engine package directly.
@@ -348,11 +349,13 @@ def write_inventory(
 ) -> List[Dict[str, Any]]:
     """Assemble the inventory/topology records for the carried scope as plain data.
 
-    Each record is ``{"id", "entity_type", "upstreams"}`` (the upstreams come
-    from the lineage result; a candidate with no derived lineage gets an empty
-    list). Returned in stable id order so the on-disk inventory is deterministic.
-    Pure data assembly — no backend writes here (``--graph-only`` stops after
-    this; spec criterion 7).
+    Each record is ``{"id", "entity_type", "upstreams", "metadata"}`` (the
+    upstreams come from the lineage result; a candidate with no derived lineage
+    gets an empty list). ``metadata`` is a pass-through of the enumerate driver's
+    ``EntityRecord.metadata`` (defaulting to ``{}`` when absent — bootstrap
+    synthesizes none). Returned in stable id order so the on-disk inventory is
+    deterministic. Pure data assembly — no backend writes here (``--graph-only``
+    stops after this; spec criterion 7).
     """
     records: List[Dict[str, Any]] = []
     for entity in sorted(scope.carried, key=lambda e: e.id):
@@ -361,6 +364,7 @@ def write_inventory(
                 "id": entity.id,
                 "entity_type": entity.entity_type,
                 "upstreams": list(lineage.upstreams_by_id.get(entity.id, [])),
+                "metadata": dict(getattr(entity, "metadata", {}) or {}),
             }
         )
     return records
@@ -421,12 +425,30 @@ def _sanitize(value: str) -> str:
     return cleaned.strip()[:_SUMMARY_STR_LIMIT]
 
 
+def _to_store_records(inventory: Sequence[Dict[str, Any]]) -> List[StoreRecord]:
+    """Map assembled inventory dicts to ``StoreRecord``s for the store upsert.
+
+    A straight field mapping (``id``/``entity_type``/``upstreams``/``metadata``);
+    ``metadata`` is the enumerate driver's pass-through, defaulting to ``{}``.
+    """
+    return [
+        StoreRecord(
+            id=rec["id"],
+            entity_type=rec["entity_type"],
+            upstreams=list(rec.get("upstreams", [])),
+            metadata=dict(rec.get("metadata", {}) or {}),
+        )
+        for rec in inventory
+    ]
+
+
 def run_bootstrap(
     config: BootstrapConfig,
     *,
     enumerate_driver: Callable[[BootstrapConfig], Sequence[EntityRecord]],
     lineage_driver: Callable[[EntityRecord], Sequence[str]],
     registrar: EntityRegistrar,
+    store: Any,
     limit: Optional[int] = None,
     pipelines: Optional[Sequence[str]] = None,
     dry_run: bool = False,
@@ -434,17 +456,26 @@ def run_bootstrap(
 ) -> Dict[str, Any]:
     """Run the bootstrap pipeline and return a structured, JSON-serializable summary.
 
-    Wires the stages in order — enumerate -> lineage -> inventory -> register —
-    dispatching the injected project drivers and the ``EntityRegistrar`` (never
-    implementing a stage inline). Writes are gated: ``dry_run`` registers nothing
-    (read-only plan with the same summary shape, ``dry_run: true``) and
-    ``graph_only`` stops after inventory.
+    Wires the stages in order — enumerate -> lineage -> inventory -> store upsert
+    -> register — dispatching the injected project drivers, the ``InventoryStore``
+    (source of truth), and the ``EntityRegistrar`` (downstream projection); never
+    implementing a stage inline. The store upsert always precedes registration
+    (constitution Principle 3: the store outranks the backend projection); a store
+    write failure (a ``StoreError``) propagates uncaught so bootstrap fails fast
+    BEFORE any registration (spec Behaviors). Writes are gated: ``dry_run``
+    registers nothing and opens the store in dry-run mode (read-only plan with the
+    same summary shape, ``dry_run: true``); ``graph_only`` stops after the store
+    upsert (the inventory is the graph) and skips registration.
+
+    ``store`` is a required injected object exposing ``upsert(records)`` (the CLI
+    constructs the real ``InventoryStore``; tests pass a fake) — there is no
+    silent no-store path.
 
     The summary keys are: ``charter``, ``registered`` (count), ``edges`` (count),
-    ``dropped_tail[]``, ``lineage_failed[]``, ``dangling_upstreams[]``,
-    ``dry_run``, ``graph_only``, and the exact ``handoff`` command
-    (``/migrate-orchestrate --charter <m>``). Entity-derived list values are
-    sanitized (bounded, printable) — they are untrusted output.
+    ``dropped_tail[]``, ``lineage_failed[]``, ``dangling_upstreams[]``, ``store``
+    (a created/updated/unchanged/dangling block), ``dry_run``, ``graph_only``, and
+    the exact ``handoff`` command (``/migrate-orchestrate --charter <m>``).
+    Entity-derived list values are sanitized (bounded, printable) — untrusted output.
     """
     scope = enumerate_candidates(
         config, enumerate_driver, limit=limit, pipelines=pipelines
@@ -453,8 +484,13 @@ def run_bootstrap(
     inventory = write_inventory(scope, lineage)
     dangling = detect_dangling(scope, lineage.edges)
 
+    # Stage: persist the carried entities into the inventory store (source of
+    # truth) BEFORE the backend projection. A StoreError propagates uncaught so
+    # registration never runs on a failed store write (Principle 3 + Behaviors).
+    store_summary = store.upsert(_to_store_records(inventory))
+
     # Gate every backend write on dry_run / graph_only. A dry run plans but
-    # registers nothing; graph-only stops after the inventory write.
+    # registers nothing; graph-only stops after the inventory/store write.
     if not dry_run:
         register(registrar, scope, lineage, graph_only=graph_only)
 
@@ -470,6 +506,12 @@ def run_bootstrap(
         "lineage_failed": [_sanitize(i) for i in lineage.lineage_failed],
         "dangling_upstreams": [_sanitize(i) for i in dangling],
         "missing_pipelines": [_sanitize(s) for s in scope.missing_pipelines],
+        "store": {
+            "created": len(store_summary.get("created", [])),
+            "updated": len(store_summary.get("updated", [])),
+            "unchanged": len(store_summary.get("unchanged", [])),
+            "dangling": store_summary.get("dangling_upstream_count", 0),
+        },
         "dry_run": dry_run,
         "graph_only": graph_only,
         "handoff": f"/migrate-orchestrate --charter {config.charter}",

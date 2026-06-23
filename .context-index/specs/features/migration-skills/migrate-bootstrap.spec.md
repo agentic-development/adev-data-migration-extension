@@ -27,6 +27,7 @@ source-manifest:
     - extensions/data-migration/skills/migrate-bootstrap/tests/test_bootstrap_cli.py
     - extensions/data-migration/skills/migrate-bootstrap/tests/test_fixture_target.py
   computed-at: "2026-06-08T15:28:10.724Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract
