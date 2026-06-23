@@ -37,3 +37,4 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"Error surfaces code/type only, never raw backend exception; 1 suggestion","ts":"2026-06-05T12:25:34.313Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"WARNING: blocked-reason enum is implicit shared contract across 3 specs; 4th reason -> INVALID_STATE","ts":"2026-06-05T12:25:34.358Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:26:33.811Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/project_status.py","drift_at":"2026-06-08T18:11:35.604Z","ts":"2026-06-08T18:11:35.605Z"}

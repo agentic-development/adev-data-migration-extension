@@ -1,0 +1,33 @@
+{
+  "spec": ".context-index/specs/features/migration-inventory/inventory-read-cli.spec.md",
+  "milestone": null,
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-23T15:32:23.691Z"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-23T15:41:40.247Z",
+      "verdict": "plan-created"
+    },
+    {
+      "name": "route",
+      "status": "skipped",
+      "timestamp": "2026-06-23T15:41:40.286Z"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-23T15:32:23.652Z",
+  "updated": "2026-06-23T15:41:40.286Z"
+}

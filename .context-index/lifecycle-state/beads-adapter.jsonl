@@ -42,3 +42,4 @@
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:25:47.715Z"}
 {"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/backends/tests/test_beads.py","drift_at":"2026-06-05T12:38:42.850Z","ts":"2026-06-05T12:38:42.856Z"}
 {"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/backends/beads.py","drift_at":"2026-06-08T16:15:59.729Z","ts":"2026-06-08T16:15:59.730Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/backends/__init__.py","drift_at":"2026-06-23T14:26:56.243Z","ts":"2026-06-23T14:26:56.244Z"}

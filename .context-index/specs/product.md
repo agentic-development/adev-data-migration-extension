@@ -27,6 +27,7 @@ gets `migrate-bootstrap` + `migrate-orchestrate` working against their own stack
 | `migration-skills` | `migrate-bootstrap`, `migrate-orchestrate` (generalized) | [charter.md](./features/migration-skills/charter.md) |
 | `domain` | Migration domain profile (templates, reviewers, gates) | [charter.md](./features/domain/charter.md) |
 | `extension-packaging` | `adev-extension.yaml`, `bin/install-engine.sh`, install/bootstrap docs | [charter.md](./features/extension-packaging/charter.md) |
+| `migration-inventory` | Central typed inventory graph + store (JSONL truth + SQLite index) + read/write CLI | [charter.md](./features/migration-inventory/charter.md) |
 
 ## Cross-cutting concerns
 

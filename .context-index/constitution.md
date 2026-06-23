@@ -53,7 +53,13 @@ task backend) behind documented extension points. The repo dogfoods adev to buil
 
 - **Naming:** kebab-case for skill and extension names; snake_case for Python; lowerCamel for JS.
 - **CLIs:** argv-style flags, a `--dry-run` that writes nothing, and a structured JSON summary on
-  stdout. Engine scripts are stdlib-first with no heavy dependencies.
+  stdout. Engine scripts are stdlib-first with no heavy dependencies. **Operator-approved
+  exceptions** are permitted where stdlib cannot meet a correctness or capability requirement and
+  the exception is recorded (pyproject + platform-context + an ADR): PyYAML (safe phase-contract
+  parsing, a hard runtime dep) and **rustworkx** (an *optional* graph-algorithm acceleration —
+  declared under `[project.optional-dependencies]`, never a hard runtime dep). The stdlib path
+  remains mandatory and fully tested: rustworkx is selected only when importable and the engine
+  installs and passes every gate with zero compiled dependencies (see ADR 0001).
 - **Skills:** every `SKILL.md` carries `name` + `description` frontmatter, an announce-at-start
   line, explicit invocation modes, and Idempotency + `--dry-run` sections.
 - **Error handling:** fail fast with a named error code and the missing/conflicting field; partial

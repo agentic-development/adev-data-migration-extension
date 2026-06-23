@@ -11,6 +11,14 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
+# Inventory store (derived SQLite index — regenerable from inventory.jsonl truth)
+inventory.db
+inventory.db-wal
+inventory.db-shm
+inventory/inventory.db
+inventory/inventory.db-wal
+inventory/inventory.db-shm
+
 # OS
 .DS_Store
 

@@ -37,3 +37,4 @@
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"Error codes, exit convention, SKILL_BY_PHASE rename consistent","ts":"2026-06-05T12:25:33.781Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:26:33.489Z"}
 {"event":"reviewer_report","step":"review","reviewer":"structural-architect","severity":"warning","verdict":"PASS","notes":"probe","ts":"2026-06-05T12:27:12.666Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/pyproject.toml","drift_at":"2026-06-23T15:23:11.172Z","ts":"2026-06-23T15:23:11.173Z"}

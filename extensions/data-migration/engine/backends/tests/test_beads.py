@@ -324,3 +324,37 @@ def test_list_entities_reconstructs_records_and_excludes_non_keyed():
     assert summary.upstreams == ["model:stg_orders"]
     assert summary.phase_status == "translate"
     assert summary.state == "done"
+
+
+# -- metadata round-trip (entity-metadata-field spec) ---------------------
+
+def test_beads_round_trips_metadata():
+    be = BeadsBackend(invoker=FakeBr())
+    md = {"migration_class": "scd2", "nested": {"k": [1, 2]}}
+    be.register_entities([
+        EntityRecord(id="model:o", entity_type="model", metadata=md),
+    ])
+    rec = {r.id: r for r in be.list_entities()}["model:o"]
+    assert rec.metadata == md
+
+
+def test_beads_empty_metadata_round_trips_as_empty():
+    be = BeadsBackend(invoker=FakeBr())
+    be.register_entities([EntityRecord(id="model:o", entity_type="model")])
+    rec = {r.id: r for r in be.list_entities()}["model:o"]
+    assert rec.metadata == {}
+
+
+def test_beads_rejects_non_serializable_metadata_before_argv():
+    fake = FakeBr()
+    be = BeadsBackend(invoker=fake)
+    with pytest.raises(BackendError) as exc:
+        be.register_entities([
+            EntityRecord(id="model:o", entity_type="model", metadata={"bad": object()}),
+        ])
+    from ..errors import INVALID_METADATA
+
+    assert exc.value.code == INVALID_METADATA
+    assert "bad" in exc.value.message
+    # Nothing reached the invoker — the bag is validated before any br write.
+    assert fake.call_log == []

@@ -59,7 +59,7 @@ engine sees only role interfaces, adapters do the vendor-specific work.
 | Entity | Description | Key Attributes |
 |--------|-------------|----------------|
 | BackendAdapter | One backend's implementation of the three roles | `name`, `capabilities`, role methods |
-| EntityRecord | A migration entity as the backend stores it | `id` (`<entity_type>:<slug>`), `entity_type`, `upstreams[]`, `phase_status?`, `state?`, `blocked_reason?` |
+| EntityRecord | A migration entity as the backend stores it | `id` (`<entity_type>:<slug>`), `entity_type`, `upstreams[]`, `phase_status?`, `state?`, `blocked_reason?`, `metadata{}` (opaque consumer bag, default `{}`; the engine never reads its keys; per Principle 4 it holds credential **names**, never literal secrets) |
 | DependencyEdge | A `depends_on` relation | `from` (downstream), `to` (upstream) |
 | BackendConfig | Which adapter + its settings | `backend` (`adev-native`\|`beads`\|`fake`), connection/config fields |
 
@@ -106,11 +106,11 @@ engine sees only role interfaces, adapters do the vendor-specific work.
 
 | Interface | Type | Description |
 |-----------|------|-------------|
-| `EntitySource` | role interface | `list_entities() → [{id, entity_type, upstreams[]}]` (consumed by the frontier). |
+| `EntitySource` | role interface | `list_entities() → [{id, entity_type, upstreams[], metadata{}}]` (consumed by the frontier; `metadata` is the opaque consumer bag, round-tripped verbatim). |
 | `StatusSink` | role interface | `upsert_status` / `set_blocked_reason` / `sync_edges` (consumed by backend-status-projection). `sync_edges` **converges** the edge set (adds missing, removes stale) — not additive-only. |
 | `EntityRegistrar` | role interface | `register_entities` / `create_edges`, idempotent (consumed later by migrate-bootstrap). |
 | `resolve_backend(config)` | factory | Returns the adapter for a `BackendConfig`. |
-| `EntityRecord` / `DependencyEdge` | data shapes | Cross-adapter records keyed by `<entity_type>:<slug>`. |
+| `EntityRecord` / `DependencyEdge` | data shapes | Cross-adapter records keyed by `<entity_type>:<slug>`. `EntityRecord` carries an opaque `metadata{}` bag (default `{}`, JSON-serializable values only — a non-serializable value raises `INVALID_METADATA`) that every adapter round-trips losslessly. |
 
 ### Consumed APIs
 

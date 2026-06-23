@@ -47,3 +47,4 @@
 {"event":"reviewer_report","step":"review","reviewer":"security-reviewer","severity":"warning","verdict":"PASS","notes":"Entity cap + cycle detection close DoS; ids bounded; 1 suggestion","ts":"2026-06-05T12:25:34.178Z"}
 {"event":"reviewer_report","step":"review","reviewer":"consistency-analyzer","severity":"warning","verdict":"PASS","notes":"Reason set + precedence + edge shape consistent with projection spec","ts":"2026-06-05T12:25:34.222Z"}
 {"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-05T12:26:33.749Z"}
+{"event":"code_drift_detected","drift_source":"extensions/data-migration/engine/phase_backlog.py","drift_at":"2026-06-08T18:10:37.888Z","ts":"2026-06-08T18:10:37.888Z"}

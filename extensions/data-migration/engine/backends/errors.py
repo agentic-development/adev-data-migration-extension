@@ -16,6 +16,9 @@ from __future__ import annotations
 UNKNOWN_BACKEND = "UNKNOWN_BACKEND"
 INVALID_ENTITY_ID = "INVALID_ENTITY_ID"
 INVALID_STATE = "INVALID_STATE"
+# A non-JSON-serializable value in an EntityRecord.metadata bag (the bag is
+# opaque; serializability is its only guard). Mirrors inventory/errors.py.
+INVALID_METADATA = "INVALID_METADATA"
 
 # adev-native (and other live-backend) adapter codes.
 # STATUS_SINK_UNAVAILABLE: the backend (e.g. getIssueManager) could not be
