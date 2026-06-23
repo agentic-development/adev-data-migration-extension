@@ -87,3 +87,36 @@ def test_malformed_key_value_is_usage_error(tmp_path):
     _seed_store(tmp_path, [("table:a", "table", [])])
     rc = main(["set-metadata", "table:a", "no-equals", "--project-root", str(tmp_path)])
     assert rc == 2
+
+
+# -- Task 4: credentials-by-name secret heuristic ---------------------------
+
+
+def test_high_confidence_secret_rejected(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", [])])
+    # Synthetic, non-functional patterns: AWS key id, GitHub token, PEM header.
+    for secret in (
+        "AKIAIOSFODNN7EXAMPLE",
+        "ghp_0123456789abcdef0123456789abcdef0123",
+        "-----BEGIN RSA PRIVATE KEY-----",
+    ):
+        rc = main(
+            ["set-metadata", "table:a", f"cred={secret}", "--project-root", str(tmp_path)]
+        )
+        assert rc == 2  # METADATA_SECRET_SUSPECTED — nothing written
+    assert _read_record(tmp_path, "table:a")["metadata"] == {}
+
+
+def test_env_var_name_is_allowed(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", [])])
+    rc = main(
+        [
+            "set-metadata",
+            "table:a",
+            "cred_env=AWS_SECRET_ACCESS_KEY",
+            "--project-root",
+            str(tmp_path),
+        ]
+    )
+    assert rc == 0  # a NAME, not a literal — allowed
+    assert _read_record(tmp_path, "table:a")["metadata"]["cred_env"] == "AWS_SECRET_ACCESS_KEY"
