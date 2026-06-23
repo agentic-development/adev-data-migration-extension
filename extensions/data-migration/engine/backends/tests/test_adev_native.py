@@ -325,6 +325,62 @@ def test_unresolvable_board_raises_status_sink_unavailable(tmp_path):
     assert exc.value.exit_code == 2
 
 
+# ---------------------------------------------------------------------------
+# metadata round-trip (entity-metadata-field spec): the opaque bag packs into
+# the notes field as a whitespace-free token and reconstructs losslessly.
+# ---------------------------------------------------------------------------
+
+
+@_needs_board
+def test_adev_native_round_trips_metadata():
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        md = {"migration_class": "incremental", "src": {"sys": "legacy"}, "n": [1, 2]}
+        be.register_entities(
+            [EntityRecord(id="model:o", entity_type="model", metadata=md)]
+        )
+        rec = {r.id: r for r in be.list_entities()}["model:o"]
+        assert rec.metadata == md
+
+
+@_needs_board
+def test_adev_native_legacy_record_without_metadata_reads_empty(monkeypatch):
+    # A pre-existing issue whose notes carry no metadata token reads as {}
+    # (back-compat). Co-resident with the phase/state tokens.
+    from .. import AdevNativeBackend
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        be.register_entities(
+            [EntityRecord(id="model:legacy", entity_type="model")]
+        )
+        be.upsert_status("model:legacy", "translate", "done")
+        rec = {r.id: r for r in be.list_entities()}["model:legacy"]
+        assert rec.metadata == {}
+        assert rec.phase_status == "translate"
+        assert rec.state == "done"
+
+
+@_needs_board
+def test_adev_native_rejects_non_serializable_metadata(monkeypatch):
+    from .. import AdevNativeBackend, BackendError
+    from ..errors import INVALID_METADATA
+    from ..types import EntityRecord
+
+    with scratch_board() as root:
+        be = AdevNativeBackend(project_root=root)
+        with pytest.raises(BackendError) as exc:
+            be.register_entities(
+                [EntityRecord(id="model:o", entity_type="model", metadata={"bad": object()})]
+            )
+        assert exc.value.code == INVALID_METADATA
+        assert "bad" in exc.value.message
+
+
 @_needs_board
 def test_runtime_board_failure_raises_projection_error_bounded(monkeypatch):
     # A runtime board-call failure surfaces BACKEND_PROJECTION_ERROR with a

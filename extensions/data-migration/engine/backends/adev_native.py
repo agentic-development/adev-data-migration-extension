@@ -29,6 +29,7 @@ env-var NAME (credentials/paths by name only).
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -48,6 +49,7 @@ from .types import (
     EntityRecord,
     PhaseState,
     validate_entity_id,
+    validate_metadata,
 )
 
 _VALID_STATES = {s.value for s in PhaseState}
@@ -59,6 +61,31 @@ _VALID_REASONS = {r.value for r in BlockedReason}
 _PHASE_TOKEN = "phase:"
 _STATE_TOKEN = "phase-state:"
 _REASON_TOKEN = "blocked-reason:"
+# The opaque metadata bag rides in notes as a single whitespace-free token:
+# "metadata:<base64url(compact-json)>". base64url keeps the value free of spaces
+# (the notes tokenizer splits on whitespace) and of any token-delimiter chars.
+_METADATA_TOKEN = "metadata:"
+
+
+def _encode_metadata(metadata: Dict[str, object]) -> str:
+    """base64url-encode the compact JSON of ``metadata`` (no padding, no spaces)."""
+
+    raw = json.dumps(metadata, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _decode_metadata(token: str) -> Dict[str, object]:
+    """Inverse of :func:`_encode_metadata`; ``{}`` on any malformed token."""
+
+    if not token:
+        return {}
+    pad = "=" * (-len(token) % 4)
+    try:
+        raw = base64.urlsafe_b64decode(token + pad)
+        value = json.loads(raw.decode("utf-8"))
+    except (ValueError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
 
 # The bridge lives beside this module.
 _BRIDGE = Path(__file__).resolve().parent / "adev_board_bridge.mjs"
@@ -158,14 +185,20 @@ class AdevNativeBackend:
         return index
 
     @staticmethod
-    def _parse_notes(notes: object) -> Dict[str, Optional[str]]:
-        """Parse the phase/state/blocked-reason projection tokens from notes."""
+    def _parse_notes(notes: object) -> Dict[str, object]:
+        """Parse the phase/state/blocked-reason/metadata tokens from notes.
+
+        Returns the three projection strings (or ``None``) plus the decoded
+        opaque ``metadata`` dict (``{}`` when the token is absent — back-compat
+        for issues authored before the metadata token existed).
+        """
 
         text = notes if isinstance(notes, str) else ""
-        fields: Dict[str, Optional[str]] = {
+        fields: Dict[str, object] = {
             "phase_status": None,
             "state": None,
             "blocked_reason": None,
+            "metadata": {},
         }
         for tok in text.split():
             if tok.startswith(_PHASE_TOKEN):
@@ -174,13 +207,21 @@ class AdevNativeBackend:
                 fields["state"] = tok[len(_STATE_TOKEN):] or None
             elif tok.startswith(_REASON_TOKEN):
                 fields["blocked_reason"] = tok[len(_REASON_TOKEN):] or None
+            elif tok.startswith(_METADATA_TOKEN):
+                fields["metadata"] = _decode_metadata(tok[len(_METADATA_TOKEN):])
         return fields
 
     @staticmethod
     def _render_notes(
-        phase: Optional[str], state: Optional[str], reason: Optional[str]
+        phase: Optional[str],
+        state: Optional[str],
+        reason: Optional[str],
+        metadata: Optional[Dict[str, object]] = None,
     ) -> str:
-        """Render the projection tokens back into a notes string."""
+        """Render the projection + metadata tokens back into a notes string.
+
+        An empty/absent ``metadata`` writes no token, so it round-trips as ``{}``.
+        """
 
         parts: List[str] = []
         if phase is not None:
@@ -189,6 +230,8 @@ class AdevNativeBackend:
             parts.append(f"{_STATE_TOKEN}{state}")
         if reason is not None:
             parts.append(f"{_REASON_TOKEN}{reason}")
+        if metadata:
+            parts.append(f"{_METADATA_TOKEN}{_encode_metadata(metadata)}")
         return " ".join(parts)
 
     def _require_issue(self, entity_id: str, index: Dict[str, dict]) -> dict:
@@ -213,6 +256,28 @@ class AdevNativeBackend:
                 issue = {"title": entity_id}
             index[entity_id] = issue
         return issue
+
+    def _persist_metadata(self, ent: EntityRecord, issue: dict) -> None:
+        """Write ``ent.metadata`` onto an existing issue's notes when it differs.
+
+        Preserves the phase/state/blocked-reason tokens already on the issue; only
+        the metadata token is (re)written. A no-op when the stored bag already
+        matches (idempotent — no board churn).
+        """
+
+        if not isinstance(issue, dict) or not issue.get("id"):
+            return
+        current = self._parse_notes(issue.get("notes"))
+        if current["metadata"] == ent.metadata:
+            return
+        notes = self._render_notes(
+            current["phase_status"],
+            current["state"],
+            current["blocked_reason"],
+            ent.metadata,
+        )
+        self._bridge("update", {"id": issue.get("id"), "changes": {"notes": notes}})
+        issue["notes"] = notes
 
     # -- EntitySource ------------------------------------------------------
 
@@ -255,6 +320,7 @@ class AdevNativeBackend:
                     phase_status=proj["phase_status"],
                     state=proj["state"],
                     blocked_reason=proj["blocked_reason"],
+                    metadata=proj["metadata"],
                 )
             )
         return records
@@ -263,9 +329,11 @@ class AdevNativeBackend:
 
     def register_entities(self, entities: Iterable[EntityRecord]) -> RegisterResult:
         entities = list(entities)
-        # Validate every id up front so a malformed id fails before any write.
+        # Validate every id + metadata up front so a malformed id or a
+        # non-serializable bag fails before any write.
         for ent in entities:
             validate_entity_id(ent.id)
+            validate_metadata(ent.metadata)
             for up in ent.upstreams:
                 validate_entity_id(up)
 
@@ -273,10 +341,18 @@ class AdevNativeBackend:
         result = RegisterResult()
         for ent in entities:
             if ent.id in existing:
-                # Keyed issue already present — dedupe by id, no duplicate.
+                # Keyed issue already present — dedupe by id, no duplicate. Persist
+                # metadata onto the existing issue when it would change (so a
+                # re-register that adds a bag round-trips).
+                self._persist_metadata(ent, existing[ent.id])
                 result.unchanged.append(ent.id)
             else:
-                issue = self._bridge("create", {"title": ent.id, "type": "feature"})
+                create_args: Dict[str, object] = {"title": ent.id, "type": "feature"}
+                if ent.metadata:
+                    create_args["notes"] = self._render_notes(
+                        None, None, None, ent.metadata
+                    )
+                issue = self._bridge("create", create_args)
                 existing[ent.id] = issue if isinstance(issue, dict) else {"title": ent.id}
                 result.created.append(ent.id)
 
@@ -352,7 +428,8 @@ class AdevNativeBackend:
             and current["blocked_reason"] == new_reason
         ):
             return  # idempotent no-op — no board write, no churn.
-        notes = self._render_notes(phase, state, new_reason)
+        # Preserve the opaque metadata token already on the issue.
+        notes = self._render_notes(phase, state, new_reason, current["metadata"])
         self._bridge("update", {"id": issue.get("id"), "changes": {"notes": notes}})
 
     def set_blocked_reason(self, entity_id: str, reason: str) -> None:
@@ -371,7 +448,9 @@ class AdevNativeBackend:
         current = self._parse_notes(issue.get("notes"))
         if current["blocked_reason"] == reason:
             return  # idempotent no-op.
-        notes = self._render_notes(current["phase_status"], current["state"], reason)
+        notes = self._render_notes(
+            current["phase_status"], current["state"], reason, current["metadata"]
+        )
         self._bridge("update", {"id": issue.get("id"), "changes": {"notes": notes}})
 
     def sync_edges(self, edges: Iterable[DependencyEdge]) -> None:
