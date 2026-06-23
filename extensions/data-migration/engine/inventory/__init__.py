@@ -1,8 +1,29 @@
 """Inventory store package: canonical JSONL truth + derived SQLite index + sync.
 
-Re-exports are populated incrementally as the store modules land (Task 5 wires the
-``InventoryStore`` facade). Error codes and the store-local record are available
-immediately so sibling modules and tests can import them.
+Re-exports the public surface: the :class:`InventoryStore` facade, the store-local
+:class:`StoreRecord`, and the named error codes / :class:`StoreError`.
 """
 
 from __future__ import annotations
+
+from .errors import (
+    DUPLICATE_ENTITY_ID,
+    INVALID_ENTITY_ID,
+    INVALID_METADATA,
+    MALFORMED_JSONL,
+    SCHEMA_MIGRATION_FAILED,
+    StoreError,
+)
+from .record import StoreRecord
+from .store import InventoryStore
+
+__all__ = [
+    "InventoryStore",
+    "StoreRecord",
+    "StoreError",
+    "DUPLICATE_ENTITY_ID",
+    "INVALID_ENTITY_ID",
+    "INVALID_METADATA",
+    "MALFORMED_JSONL",
+    "SCHEMA_MIGRATION_FAILED",
+]

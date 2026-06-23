@@ -1,0 +1,208 @@
+"""``InventoryStore``: the single-writer sync facade over JSONL truth + SQLite index.
+
+The store is a *pure function of its on-disk truth* (constitution Principle 2):
+
+* ``inventory.jsonl`` (git-tracked) is the source of truth;
+* ``inventory.db`` (gitignored) is a derived, regenerable read index;
+* reads serve from the DB after a cheap content-hash freshness check against the
+  JSONL; a stale or missing DB triggers a re-import; ``import``/``flush`` are no-ops
+  when the source hash is unchanged.
+
+It is the **single-writer chokepoint** and the sole ``DUPLICATE_ENTITY_ID`` /
+``INVALID_ENTITY_ID`` / ``INVALID_METADATA`` guard. Dangling upstreams are *counted*
+and surfaced in the structured summary, never dropped (Principle 6).
+
+All four store paths (jsonl read, jsonl write, db open, db-wal/db-shm) are screened
+through :func:`path_safety.safe_resolve`; the explicit symlinked-leaf rejection on the
+write and db-open leaves is added in Task 6.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+from pathlib import Path
+from typing import Dict, List
+
+from path_safety import safe_resolve
+
+from phase_contract_errors import PATH_ESCAPE
+
+from . import db as db_mod
+from .errors import DUPLICATE_ENTITY_ID, StoreError
+from .jsonl_io import read_jsonl, write_jsonl
+from .record import StoreRecord, to_canonical_jsonl
+
+_JSONL_NAME = "inventory.jsonl"
+_DB_NAME = "inventory.db"
+
+
+def _content_hash(records: List[StoreRecord]) -> str:
+    """Stable content hash of a record set (over its canonical JSONL bytes)."""
+    canonical = to_canonical_jsonl(records)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _detect_duplicates(records: List[StoreRecord]) -> None:
+    """Raise ``DUPLICATE_ENTITY_ID`` (naming the id) on the first repeated id."""
+    seen = set()
+    for rec in records:
+        if rec.id in seen:
+            raise StoreError(DUPLICATE_ENTITY_ID, rec.id)
+        seen.add(rec.id)
+
+
+def _dangling_upstreams(records: List[StoreRecord]) -> List[str]:
+    """Return ``from->to`` strings for every upstream referencing an absent id."""
+    ids = {r.id for r in records}
+    dangling: List[str] = []
+    for rec in records:
+        for upstream in rec.upstreams:
+            if upstream not in ids:
+                dangling.append(f"{rec.id}->{upstream}")
+    return sorted(dangling)
+
+
+class InventoryStore:
+    """Facade coordinating canonical JSONL truth and the derived SQLite index."""
+
+    def __init__(self, project_root, store_dir="inventory", *, dry_run: bool = False):
+        self.project_root = Path(project_root)
+        self.dry_run = dry_run
+        # Path containment: the store dir and every leaf must be a root descendant.
+        # safe_resolve rejects ``..``/absolute/symlink-target escapes before any IO.
+        self._store_dir = safe_resolve(self.project_root, store_dir)
+        self.jsonl_path = self._resolve_leaf(_JSONL_NAME)
+        self.db_path = self._resolve_leaf(_DB_NAME)
+
+    # -- path safety -------------------------------------------------------
+
+    def _resolve_leaf(self, name: str) -> Path:
+        """Resolve a leaf inside the validated store dir (root-contained)."""
+        rel = os.path.relpath(self._store_dir / name, self.project_root)
+        return safe_resolve(self.project_root, rel)
+
+    def _ensure_store_dir(self) -> None:
+        """Create the validated store dir if absent (writes are about to happen)."""
+        self._store_dir.mkdir(parents=True, exist_ok=True)
+
+    def _reject_symlinked_leaf(self, path: Path) -> None:
+        """Reject a symlinked leaf on the write / db-open paths (Task 6 hardening).
+
+        ``safe_resolve`` already rejects a symlink whose *target* escapes the root,
+        but a symlinked leaf is disallowed outright on write/open so a swapped leaf
+        cannot redirect a write into (or out of) the store.
+        """
+        if os.path.islink(path):
+            raise StoreError(PATH_ESCAPE, f"symlinked-leaf:{path.name}")
+
+    # -- freshness ---------------------------------------------------------
+
+    def _jsonl_hash(self) -> str:
+        records = read_jsonl(self.jsonl_path)
+        return _content_hash(records)
+
+    def _is_fresh(self) -> bool:
+        """True when the DB exists and its recorded source hash matches the JSONL."""
+        if not self.db_path.exists():
+            return False
+        conn = db_mod.open_db(self.db_path)
+        try:
+            return db_mod.read_source_hash(conn) == self._jsonl_hash()
+        finally:
+            conn.close()
+
+    # -- import / flush / read --------------------------------------------
+
+    def import_jsonl(self) -> Dict[str, object]:
+        """Hash-gated rebuild of the DB from JSONL. No-op when the hash is unchanged.
+
+        Detects ``DUPLICATE_ENTITY_ID`` and counts dangling upstreams (surfaced, not
+        dropped). Returns a structured summary.
+        """
+        records = read_jsonl(self.jsonl_path)
+        _detect_duplicates(records)
+        source_hash = _content_hash(records)
+        dangling = _dangling_upstreams(records)
+
+        summary: Dict[str, object] = {
+            "operation": "import",
+            "dry_run": self.dry_run,
+            "imported": False,
+            "entity_count": len(records),
+            "dangling_upstreams": dangling,
+            "dangling_upstream_count": len(dangling),
+            "source_hash": source_hash,
+        }
+
+        if self.dry_run:
+            summary["would_import"] = not self._is_fresh()
+            return summary
+
+        if self._is_fresh():
+            return summary  # idempotent fast path: nothing changed
+
+        self._ensure_store_dir()
+        self._reject_symlinked_leaf(self.db_path)
+        conn = db_mod.open_db(self.db_path)
+        try:
+            db_mod.write_records(conn, records)
+            db_mod.record_source_hash(conn, source_hash)
+        finally:
+            conn.close()
+        summary["imported"] = True
+        return summary
+
+    def flush(self) -> Dict[str, object]:
+        """Re-serialize the DB's records to canonical JSONL via the atomic writer."""
+        summary: Dict[str, object] = {"operation": "flush", "dry_run": self.dry_run}
+        if not self.db_path.exists():
+            # Nothing derived to flush; the JSONL is already truth.
+            summary["flushed"] = False
+            return summary
+        conn = db_mod.open_db(self.db_path)
+        try:
+            records = db_mod.read_records(conn)
+        finally:
+            conn.close()
+        if self.dry_run:
+            summary["flushed"] = False
+            summary["would_flush"] = True
+            return summary
+        self._reject_symlinked_leaf(self.jsonl_path)
+        write_jsonl(self.jsonl_path, records)
+        summary["flushed"] = True
+        summary["entity_count"] = len(records)
+        return summary
+
+    def write(self, records: List[StoreRecord]) -> Dict[str, object]:
+        """Apply a record set: validate, land in the DB, and flush to canonical JSONL."""
+        _detect_duplicates(records)
+        source_hash = _content_hash(records)
+        if self.dry_run:
+            return {"operation": "write", "dry_run": True, "entity_count": len(records)}
+        self._ensure_store_dir()
+        self._reject_symlinked_leaf(self.db_path)
+        conn = db_mod.open_db(self.db_path)
+        try:
+            db_mod.write_records(conn, records)
+            db_mod.record_source_hash(conn, source_hash)
+        finally:
+            conn.close()
+        self._reject_symlinked_leaf(self.jsonl_path)
+        write_jsonl(self.jsonl_path, records)
+        return {"operation": "write", "dry_run": False, "entity_count": len(records)}
+
+    def read(self) -> List[StoreRecord]:
+        """Serve records from the DB after a freshness probe (import-if-stale).
+
+        Rebuilds the DB from JSONL when it is missing, and re-imports when the JSONL
+        content hash differs from the DB's recorded source hash (e.g. after a merge).
+        """
+        if not self._is_fresh():
+            self.import_jsonl()
+        conn = db_mod.open_db(self.db_path)
+        try:
+            return db_mod.read_records(conn)
+        finally:
+            conn.close()
