@@ -173,3 +173,75 @@ def test_construction_is_iterative_on_deep_chain(tmp_path):
     assert g.node_count() == depth
     assert g.edge_count() == depth - 1
     assert g.has_edge("table:a1999", "table:a1998")
+
+
+# ---------------------------------------------------------------------------
+# Task 4: self-edge drop + dangling-upstream placeholder + build summary.
+# ---------------------------------------------------------------------------
+
+
+def test_self_edge_is_dropped(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:a"]),
+        ],
+    )
+    assert not g.has_edge("table:a", "table:a")
+    assert g.edge_count() == 0
+
+
+def test_dangling_upstream_becomes_placeholder_node_and_is_counted(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:ghost"]),
+        ],
+    )
+    assert g.is_placeholder("table:ghost") is True
+    assert g.node_type("table:ghost") == "entity"  # placeholder is an entity node
+    assert g.has_edge("table:a", "table:ghost")  # edge added after placeholder
+    summary = g.build_summary()
+    assert summary["placeholder_count"] == 1
+    assert "table:ghost" in summary["placeholders"]
+
+
+def test_real_entity_is_not_placeholder(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:b", entity_type="table"),
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:b"]),
+        ],
+    )
+    assert g.is_placeholder("table:b") is False
+    assert g.build_summary()["placeholder_count"] == 0
+
+
+def test_build_summary_reports_node_and_edge_counts(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:b", entity_type="table"),
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:b"]),
+        ],
+    )
+    summary = g.build_summary()
+    assert summary["node_count"] == 2
+    assert summary["edge_count"] == 1
+    assert summary["placeholders"] == []
+
+
+def test_placeholder_not_re_added_when_referenced_twice(tmp_path):
+    # Two downstreams referencing the same dangling upstream: one placeholder, two edges.
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:ghost"]),
+            StoreRecord(id="table:c", entity_type="table", upstreams=["table:ghost"]),
+        ],
+    )
+    assert g.build_summary()["placeholder_count"] == 1
+    assert g.has_edge("table:a", "table:ghost")
+    assert g.has_edge("table:c", "table:ghost")
+    assert g.edge_count() == 2

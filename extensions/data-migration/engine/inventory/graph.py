@@ -39,6 +39,15 @@ from .errors import INVALID_NODE_TYPE, StoreError
 NODE_TYPES: Set[str] = {"entity", "phase_event"}
 
 
+def _entity_type_of(entity_id: str) -> str:
+    """Best-effort ``<entity_type>`` prefix of an already-validated id.
+
+    Used only to attribute a placeholder node's ``entity_type``. The store is the sole
+    id-grammar validator; this never re-validates — it just splits on the first colon.
+    """
+    return entity_id.split(":", 1)[0] if ":" in entity_id else entity_id
+
+
 @dataclass
 class _Node:
     """An internal typed node: ``node_type`` plus the entity attributes."""
@@ -135,12 +144,29 @@ class InventoryGraph:
             self._placeholders.add(node_id)
 
     def _add_edge(self, downstream: str, upstream: str) -> None:
-        """Record a directed ``downstream -> upstream`` edge.
+        """Record a directed ``downstream -> upstream`` edge, with defenses.
 
-        Self-edge drop and dangling-upstream placeholder materialization are layered
-        on this in Task 4. In v1 construction every upstream is expected to resolve to
-        an already-added node by the time this runs.
+        * **Self-edge drop** (spec Behavior 6): an entity declaring itself as an
+          upstream produces no edge.
+        * **Dangling-upstream placeholder** (spec Behavior 5): an upstream with no
+          entity record is first materialized as a ``placeholder=True`` ``entity``
+          node *through the chokepoint* (idempotently — not re-added if already
+          present), then the edge is added. The graph counts only its own
+          materialized placeholders; it does NOT re-derive or echo the store's own
+          dangling count (no double-count).
         """
+        if downstream == upstream:
+            return  # self-edge: dropped
+        if upstream not in self._nodes:
+            # Dangling upstream: materialize a placeholder entity node via the
+            # chokepoint before adding the edge.
+            self._add_typed_node(
+                upstream,
+                "entity",
+                entity_type=_entity_type_of(upstream),
+                metadata={},
+                placeholder=True,
+            )
         self._edges.add((downstream, upstream))
 
     # -- node accessors ---------------------------------------------------
@@ -176,3 +202,20 @@ class InventoryGraph:
 
     def edge_count(self) -> int:
         return len(self._edges)
+
+    # -- build summary ----------------------------------------------------
+
+    def build_summary(self) -> Dict[str, object]:
+        """Structured summary of this build (deterministic, sorted placeholder list).
+
+        Reports the graph's OWN materialized-placeholder count — it does not re-derive
+        or echo the store's dangling-upstream count (the two layers do not double-count;
+        constitution Principle 6 surfaces the placeholder set without silent drops).
+        """
+        placeholders = sorted(self._placeholders)
+        return {
+            "node_count": self.node_count(),
+            "edge_count": self.edge_count(),
+            "placeholder_count": len(placeholders),
+            "placeholders": placeholders,
+        }
