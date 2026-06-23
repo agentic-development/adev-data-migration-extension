@@ -26,6 +26,7 @@ from typing import Dict, List
 
 from path_safety import safe_resolve
 
+from path_safety import PathEscape
 from phase_contract_errors import PATH_ESCAPE
 
 from . import db as db_mod
@@ -69,32 +70,56 @@ class InventoryStore:
     def __init__(self, project_root, store_dir="inventory", *, dry_run: bool = False):
         self.project_root = Path(project_root)
         self.dry_run = dry_run
+        self._store_dir_rel = store_dir
         # Path containment: the store dir and every leaf must be a root descendant.
-        # safe_resolve rejects ``..``/absolute/symlink-target escapes before any IO.
-        self._store_dir = safe_resolve(self.project_root, store_dir)
+        # safe_resolve rejects ``..``/absolute/symlink-target escapes before any IO;
+        # _guard translates the PathEscape into a uniform StoreError(PATH_ESCAPE).
+        self._store_dir = self._guard(store_dir)
         self.jsonl_path = self._resolve_leaf(_JSONL_NAME)
         self.db_path = self._resolve_leaf(_DB_NAME)
 
     # -- path safety -------------------------------------------------------
 
+    def _guard(self, candidate) -> Path:
+        """Resolve ``candidate`` under the root, re-raising as ``StoreError(PATH_ESCAPE)``.
+
+        ``safe_resolve`` follows symlinks, so a leaf whose symlink target escapes the
+        root is rejected here too — uniformly surfaced as a store error.
+        """
+        try:
+            return safe_resolve(self.project_root, candidate)
+        except PathEscape as exc:
+            raise StoreError(PATH_ESCAPE, exc.message) from None
+
     def _resolve_leaf(self, name: str) -> Path:
         """Resolve a leaf inside the validated store dir (root-contained)."""
         rel = os.path.relpath(self._store_dir / name, self.project_root)
-        return safe_resolve(self.project_root, rel)
+        return self._guard(rel)
 
     def _ensure_store_dir(self) -> None:
         """Create the validated store dir if absent (writes are about to happen)."""
         self._store_dir.mkdir(parents=True, exist_ok=True)
 
-    def _reject_symlinked_leaf(self, path: Path) -> None:
-        """Reject a symlinked leaf on the write / db-open paths (Task 6 hardening).
+    def _guard_write_leaf(self, name: str) -> Path:
+        """Re-resolve + reject a symlinked leaf on the write / db-open paths (Task 6).
 
-        ``safe_resolve`` already rejects a symlink whose *target* escapes the root,
-        but a symlinked leaf is disallowed outright on write/open so a swapped leaf
-        cannot redirect a write into (or out of) the store.
+        Re-resolution at write time (not just construction) closes the window where a
+        leaf is swapped for a symlink after the store was built. ``safe_resolve``
+        rejects a symlink whose *target* escapes the root; the explicit ``islink``
+        check additionally rejects a symlinked leaf whose target is *inside* the root,
+        so no write/open is ever redirected through a leaf symlink.
         """
-        if os.path.islink(path):
-            raise StoreError(PATH_ESCAPE, f"symlinked-leaf:{path.name}")
+        rel = os.path.relpath(self._store_dir / name, self.project_root)
+        resolved = self._guard(rel)
+        leaf = self._store_dir / name
+        if os.path.islink(leaf):
+            raise StoreError(PATH_ESCAPE, f"symlinked-leaf:{name}")
+        return resolved
+
+    def _open_db_guarded(self):
+        """Open the DB through the leaf guard (rejects a symlinked db leaf on open)."""
+        db_path = self._guard_write_leaf(_DB_NAME)
+        return db_mod.open_db(db_path)
 
     # -- freshness ---------------------------------------------------------
 
@@ -106,7 +131,7 @@ class InventoryStore:
         """True when the DB exists and its recorded source hash matches the JSONL."""
         if not self.db_path.exists():
             return False
-        conn = db_mod.open_db(self.db_path)
+        conn = self._open_db_guarded()
         try:
             return db_mod.read_source_hash(conn) == self._jsonl_hash()
         finally:
@@ -143,8 +168,7 @@ class InventoryStore:
             return summary  # idempotent fast path: nothing changed
 
         self._ensure_store_dir()
-        self._reject_symlinked_leaf(self.db_path)
-        conn = db_mod.open_db(self.db_path)
+        conn = self._open_db_guarded()
         try:
             db_mod.write_records(conn, records)
             db_mod.record_source_hash(conn, source_hash)
@@ -160,7 +184,7 @@ class InventoryStore:
             # Nothing derived to flush; the JSONL is already truth.
             summary["flushed"] = False
             return summary
-        conn = db_mod.open_db(self.db_path)
+        conn = self._open_db_guarded()
         try:
             records = db_mod.read_records(conn)
         finally:
@@ -169,8 +193,8 @@ class InventoryStore:
             summary["flushed"] = False
             summary["would_flush"] = True
             return summary
-        self._reject_symlinked_leaf(self.jsonl_path)
-        write_jsonl(self.jsonl_path, records)
+        jsonl_path = self._guard_write_leaf(_JSONL_NAME)
+        write_jsonl(jsonl_path, records)
         summary["flushed"] = True
         summary["entity_count"] = len(records)
         return summary
@@ -182,15 +206,14 @@ class InventoryStore:
         if self.dry_run:
             return {"operation": "write", "dry_run": True, "entity_count": len(records)}
         self._ensure_store_dir()
-        self._reject_symlinked_leaf(self.db_path)
-        conn = db_mod.open_db(self.db_path)
+        conn = self._open_db_guarded()
         try:
             db_mod.write_records(conn, records)
             db_mod.record_source_hash(conn, source_hash)
         finally:
             conn.close()
-        self._reject_symlinked_leaf(self.jsonl_path)
-        write_jsonl(self.jsonl_path, records)
+        jsonl_path = self._guard_write_leaf(_JSONL_NAME)
+        write_jsonl(jsonl_path, records)
         return {"operation": "write", "dry_run": False, "entity_count": len(records)}
 
     def read(self) -> List[StoreRecord]:
@@ -201,7 +224,7 @@ class InventoryStore:
         """
         if not self._is_fresh():
             self.import_jsonl()
-        conn = db_mod.open_db(self.db_path)
+        conn = self._open_db_guarded()
         try:
             return db_mod.read_records(conn)
         finally:
