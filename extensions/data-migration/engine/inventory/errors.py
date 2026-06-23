@@ -21,6 +21,11 @@ from __future__ import annotations
 # definition of the <=128-char printable-only rule across the engine).
 from phase_contract_errors import bound_echo
 
+# Re-export the engine-wide canonical cycle code rather than re-derive the string,
+# so the inventory write surface and the lifecycle layer agree by identity (one
+# named code per failure mode, matched by code not message — Principle 6).
+from lifecycle_errors import DEPENDENCY_CYCLE
+
 # ---------------------------------------------------------------------------
 # Named error-code constants. The string value equals the identifier so that the
 # rendered ``CODE:message`` form is stable and greppable.
@@ -43,6 +48,11 @@ BACKEND_UNAVAILABLE = "BACKEND_UNAVAILABLE"
 # not present in the graph. Fail visibly naming the missing id rather than emitting an
 # empty/ambiguous result (Principle 6). Exit code 2.
 ENTITY_NOT_FOUND = "ENTITY_NOT_FOUND"
+# Raised by the write CLI (``inventory_write set-metadata``) when a metadata value
+# matches a high-confidence secret pattern. ``metadata`` must hold credential *names*
+# only (Principle 4); rather than silently committing a literal token, fail visibly.
+# Exit code 2; the suspected value is never echoed verbatim.
+METADATA_SECRET_SUSPECTED = "METADATA_SECRET_SUSPECTED"
 
 # Validation / fail-fast failures map to exit code 2 under the 0/1/2 convention.
 DEFAULT_EXIT_CODE = 2
@@ -57,6 +67,8 @@ __all__ = [
     "BACKEND_UNSUPPORTED",
     "BACKEND_UNAVAILABLE",
     "ENTITY_NOT_FOUND",
+    "DEPENDENCY_CYCLE",
+    "METADATA_SECRET_SUSPECTED",
     "DEFAULT_EXIT_CODE",
     "StoreError",
     "bound_echo",
