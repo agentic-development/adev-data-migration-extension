@@ -1,0 +1,4 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-06-23T12:56:48.186Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-06-23T12:56:48.270Z"}
+{"event":"lifecycle_step","step":"review","status":"started","ts":"2026-06-23T13:03:20.257Z"}
+{"event":"step_completed","step":"review","verdict":"PASS_WITH_NOTES","ts":"2026-06-23T13:18:59.405Z"}
