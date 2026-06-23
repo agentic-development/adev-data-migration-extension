@@ -123,6 +123,15 @@ def _dispatch(args, store, graph, backend):
         backend.detect_cycle()
         return {"requires": backend.ancestors(node_id)}
 
+    if verb == "blockers":
+        # The subset of direct upstreams that are not themselves topologically ready.
+        # "Unresolved" is defined purely topologically (a direct upstream whose own
+        # upstreams are unsatisfied) — no phase/lifecycle state is consulted
+        # (Principle 2). An upstream that is itself ready is not a blocker.
+        ready_set = set(backend.ready())
+        blockers = [u for u in backend.upstream(node_id) if u not in ready_set]
+        return {"blockers": sorted(blockers)}
+
     if verb == "deps":
         # Declared dependency edges, read from the entity's own StoreRecord (distinct
         # from the one-hop graph upstream, which would also include materialized
