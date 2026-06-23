@@ -87,8 +87,13 @@ def run(args: argparse.Namespace) -> int:
     """
     attr_pairs = _parse_attrs(getattr(args, "attr", None))
     store, graph, backend = _build_graph(args)
-    summary = _dispatch(args, store, graph, backend, attr_pairs)
-    print(json.dumps(summary, sort_keys=True))
+    result = _dispatch(args, store, graph, backend, attr_pairs)
+    # ``lineage --format dot`` is a pre-rendered DOT document (a str); every other verb
+    # returns a JSON-serializable mapping. DOT is emitted verbatim (it is not JSON).
+    if isinstance(result, str):
+        print(result)
+    else:
+        print(json.dumps(result, sort_keys=True))
     return 0
 
 
@@ -135,6 +140,9 @@ def _dispatch(args, store, graph, backend, attr_pairs):
 
     if verb == "metrics":
         return {"metrics": backend.metrics()}
+
+    if verb == "lineage":
+        return _lineage(graph, args.format)
 
     if verb == "ready":
         return {"ready": _apply_attr_filter(backend.ready(), store, attr_pairs)}
@@ -205,6 +213,58 @@ def _find_record(store, node_id: str):
         if record.id == node_id:
             return record
     return None
+
+
+def _dot_escape(value: str) -> str:
+    """Escape a string for safe inclusion inside a double-quoted DOT identifier.
+
+    Backslash-escapes ``\\`` and ``"`` and replaces newlines/carriage-returns with the
+    literal ``\\n`` escape so an id/label containing quotes or newlines cannot terminate
+    a node statement or inject a new one (defense-in-depth — the id grammar already
+    forbids control chars in real ids, but labels/metadata-derived strings are covered
+    too). Order matters: the backslash is escaped first so a ``"`` -> ``\\"`` rewrite is
+    not double-escaped.
+    """
+    out = value.replace("\\", "\\\\")
+    out = out.replace('"', '\\"')
+    out = out.replace("\n", "\\n").replace("\r", "\\n")
+    return out
+
+
+def _lineage(graph, fmt: str):
+    """Backend-neutral lineage export. Returns a dict (json) or a DOT string (dot).
+
+    Nodes carry ``id``/``entity_type``/``metadata``/``placeholder``; edges are
+    ``{"from": downstream, "to": upstream}``. Both forms are sorted for determinism.
+    JSON escaping is inherent (``json.dumps``); the DOT form escapes every id via
+    :func:`_dot_escape`.
+    """
+    node_ids = sorted(graph.nodes())
+    nodes = [
+        {
+            "id": node_id,
+            "entity_type": graph.entity_type(node_id),
+            "metadata": graph.metadata(node_id),
+            "placeholder": graph.is_placeholder(node_id),
+        }
+        for node_id in node_ids
+    ]
+    edges = [
+        {"from": downstream, "to": upstream}
+        for downstream, upstream in sorted(graph.edges())
+    ]
+
+    if fmt == "json":
+        return {"nodes": nodes, "edges": edges}
+
+    # fmt == "dot": every id wrapped in escaped double quotes.
+    lines = ["digraph lineage {"]
+    for node_id in node_ids:
+        lines.append(f'  "{_dot_escape(node_id)}";')
+    for downstream, upstream in sorted(graph.edges()):
+        lines.append(f'  "{_dot_escape(downstream)}" -> "{_dot_escape(upstream)}";')
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def _require_node(graph, node_id: str) -> None:
