@@ -6,6 +6,10 @@ Covers the named-code surface (Task 1), the verb scaffold + JSON summary + exit 
 the CLI is testable without a subprocess.
 """
 
+import json
+
+import pytest
+
 from inventory.record import StoreRecord, to_canonical_jsonl
 
 
@@ -50,3 +54,26 @@ def test_inventory_exports_cycle_and_secret_codes():
 
     assert inventory.DEPENDENCY_CYCLE == "DEPENDENCY_CYCLE"
     assert inventory.METADATA_SECRET_SUSPECTED == "METADATA_SECRET_SUSPECTED"
+
+
+# -- Task 2: scaffold (verbs, dispatch, JSON summary, exit map) --------------
+
+
+def test_unknown_verb_is_usage_error():
+    from inventory.write_cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["bogus-verb"])
+    assert exc.value.code == 2  # argparse usage error
+
+
+def test_set_metadata_emits_json_summary(tmp_path, capsys):
+    _seed_store(tmp_path, [("table:a", "table", [])])
+    from inventory.write_cli import main
+
+    rc = main(["set-metadata", "table:a", "owner=team", "--project-root", str(tmp_path)])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["operation"] == "set-metadata"
+    assert out["id"] == "table:a"
+    assert out["dry_run"] is False
