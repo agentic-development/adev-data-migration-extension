@@ -35,6 +35,10 @@ SCHEMA_MIGRATION_FAILED = "SCHEMA_MIGRATION_FAILED"
 # not provide it (e.g. the stdlib backend). Fail visibly (Principle 6) naming the
 # unsupported algorithm rather than returning a wrong/empty answer. Exit code 2.
 BACKEND_UNSUPPORTED = "BACKEND_UNSUPPORTED"
+# Raised when a backend is force-selected but unavailable (e.g. force rustworkx with
+# rustworkx not installed) or an unknown backend name is forced. Named, no silent
+# fallback (Principle 1: hard-stop on an unresolved selection). Exit code 2.
+BACKEND_UNAVAILABLE = "BACKEND_UNAVAILABLE"
 
 # Validation / fail-fast failures map to exit code 2 under the 0/1/2 convention.
 DEFAULT_EXIT_CODE = 2
@@ -47,6 +51,7 @@ __all__ = [
     "MALFORMED_JSONL",
     "SCHEMA_MIGRATION_FAILED",
     "BACKEND_UNSUPPORTED",
+    "BACKEND_UNAVAILABLE",
     "DEFAULT_EXIT_CODE",
     "StoreError",
     "bound_echo",

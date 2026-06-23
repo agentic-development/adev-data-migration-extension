@@ -6,7 +6,10 @@ Re-exports the public surface: the :class:`InventoryStore` facade, the store-loc
 
 from __future__ import annotations
 
+from .backends import GraphBackend, select_backend
 from .errors import (
+    BACKEND_UNAVAILABLE,
+    BACKEND_UNSUPPORTED,
     DUPLICATE_ENTITY_ID,
     INVALID_ENTITY_ID,
     INVALID_METADATA,
@@ -25,10 +28,14 @@ __all__ = [
     "NODE_TYPES",
     "StoreRecord",
     "StoreError",
+    "GraphBackend",
+    "select_backend",
     "DUPLICATE_ENTITY_ID",
     "INVALID_ENTITY_ID",
     "INVALID_METADATA",
     "INVALID_NODE_TYPE",
     "MALFORMED_JSONL",
     "SCHEMA_MIGRATION_FAILED",
+    "BACKEND_UNSUPPORTED",
+    "BACKEND_UNAVAILABLE",
 ]
