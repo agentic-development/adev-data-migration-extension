@@ -1,6 +1,6 @@
 ---
 charter: migration-inventory
-status: implemented
+status: validated
 kind: behavioral
 milestone: v1
 created: 2026-06-23
@@ -25,6 +25,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_inventory_record.py
     - extensions/data-migration/engine/tests/test_inventory_store.py
   computed-at: "2026-06-23T14:03:48.072Z"
+drift_detected: true
 ---
 
 # Live Spec: Inventory Store (JSONL source of truth + derived SQLite index + sync)

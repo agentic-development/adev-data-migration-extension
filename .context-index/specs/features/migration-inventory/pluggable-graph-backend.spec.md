@@ -1,6 +1,6 @@
 ---
 charter: migration-inventory
-status: implemented
+status: validated
 kind: behavioral
 milestone: v1
 created: 2026-06-23
@@ -26,6 +26,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_graph_backend_selection.py
     - extensions/data-migration/engine/tests/test_graph_backend_stdlib.py
   computed-at: "2026-06-23T00:00:00.000Z"
+drift_detected: true
 ---
 
 # Live Spec: Pluggable graph backend (rustworkx + stdlib) with parity suite

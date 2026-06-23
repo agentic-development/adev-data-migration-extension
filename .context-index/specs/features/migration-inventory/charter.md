@@ -137,7 +137,7 @@ single, authoritative, conflict-resolvable picture of its own shape.
 | Backend parity test suite | One suite asserting identical results across both backends | must-have | v1 | validated |
 | Multi-verb read CLI | `ready`/`deps`/`upstream`/`downstream`/`blockers`/`requires`/`show`/`metrics`/`lineage`; `--dry-run`; JSON; `--attr` filter | must-have | v1 | implemented |
 | Controlled driver write surface | `set-metadata`/`add-dep`/`remove-dep` single-writer verbs | must-have | v1 | validated |
-| Access-surface guard test | Build-failing check forbidding direct DB/JSONL reads outside the module | must-have | v1 | implemented |
+| Access-surface guard test | Build-failing check forbidding direct DB/JSONL reads outside the module | must-have | v1 | validated |
 
 ## Deferred Capabilities
 

@@ -1,6 +1,6 @@
 ---
 charter: migration-inventory
-status: implemented
+status: validated
 kind: behavioral
 milestone: v1
 created: 2026-06-23
@@ -19,6 +19,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_inventory_query_fixture_target.py
     - extensions/data-migration/engine/tests/test_inventory_query_lineage_escaping.py
   computed-at: "2026-06-23T15:55:17.484Z"
+drift_detected: true
 ---
 
 # Live Spec: Inventory read CLI (multi-verb query + --attr filter)

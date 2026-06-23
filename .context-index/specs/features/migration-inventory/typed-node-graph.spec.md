@@ -1,6 +1,6 @@
 ---
 charter: migration-inventory
-status: implemented
+status: validated
 kind: behavioral
 milestone: v1
 created: 2026-06-23
@@ -17,6 +17,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_inventory_graph_fixture_target.py
     - extensions/data-migration/engine/tests/test_inventory_graph_guard.py
   computed-at: "2026-06-23T14:57:35.125Z"
+drift_detected: true
 ---
 
 # Live Spec: Typed-node InventoryGraph + chokepoint

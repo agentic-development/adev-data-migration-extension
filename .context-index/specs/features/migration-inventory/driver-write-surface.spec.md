@@ -1,6 +1,6 @@
 ---
 charter: migration-inventory
-status: implemented
+status: validated
 kind: behavioral
 milestone: v1
 created: 2026-06-23
