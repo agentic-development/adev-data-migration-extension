@@ -1,12 +1,24 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "d1165c0"
+  files:
+    - extensions/data-migration/engine/bin/inventory_query.py
+    - extensions/data-migration/engine/inventory/errors.py
+    - extensions/data-migration/engine/inventory/query_cli.py
+    - extensions/data-migration/engine/inventory/store.py
+    - extensions/data-migration/engine/tests/test_inventory_query_attr_injection.py
+    - extensions/data-migration/engine/tests/test_inventory_query_cli.py
+    - extensions/data-migration/engine/tests/test_inventory_query_fixture_target.py
+    - extensions/data-migration/engine/tests/test_inventory_query_lineage_escaping.py
+  computed-at: "2026-06-23T15:55:17.484Z"
 ---
 
 # Live Spec: Inventory read CLI (multi-verb query + --attr filter)

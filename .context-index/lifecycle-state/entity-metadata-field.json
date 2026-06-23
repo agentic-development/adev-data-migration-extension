@@ -1,7 +1,7 @@
 {
   "spec": ".context-index/specs/features/migration-inventory/entity-metadata-field.spec.md",
   "milestone": null,
-  "status": "in_progress",
+  "status": "completed",
   "steps": [
     {
       "name": "review",
@@ -21,13 +21,17 @@
     },
     {
       "name": "implement",
-      "status": "pending"
+      "status": "completed",
+      "timestamp": "2026-06-23T14:37:42.275Z",
+      "verdict": "implemented"
     },
     {
       "name": "validate",
-      "status": "pending"
+      "status": "completed",
+      "timestamp": "2026-06-23T14:42:02.736Z",
+      "verdict": "PASS"
     }
   ],
   "started": "2026-06-23T14:14:55.236Z",
-  "updated": "2026-06-23T14:24:03.972Z"
+  "updated": "2026-06-23T14:42:02.736Z"
 }

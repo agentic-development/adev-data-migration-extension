@@ -21,3 +21,10 @@
 {"event":"plan_task","plan":".context-index/specs/features/migration-inventory/entity-metadata-field.plan.md","task_id":"6","status":"done","notes":null,"ts":"2026-06-23T14:34:32.616Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-inventory/entity-metadata-field.plan.md","task_id":"7","status":"done","notes":null,"ts":"2026-06-23T14:34:32.616Z"}
 {"event":"plan_task","plan":".context-index/specs/features/migration-inventory/entity-metadata-field.plan.md","task_id":"8","status":"done","notes":null,"ts":"2026-06-23T14:34:32.616Z"}
+{"event":"step_completed","step":"implement","verdict":"PASS","ts":"2026-06-23T14:36:46.495Z"}
+{"event":"lifecycle_step","step":"validate","status":"started","ts":"2026-06-23T14:38:30.979Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-1.5-source-manifest","severity":"warning","verdict":"PASS","notes":"source manifest matches sha 8d27e44; all files committed","ts":"2026-06-23T14:41:11.826Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"warning","verdict":"PASS","notes":"AC1-6 all PASS; strict tests; lossless round-trip across fake/adev-native/beads","ts":"2026-06-23T14:41:11.878Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"warning","verdict":"PASS","notes":"P3/P4/P5/P6 honored; only the approved metadata field added; opacity holds","ts":"2026-06-23T14:41:11.926Z"}
+{"event":"validator_report","step":"validate","validator":"validate.check-8-boundaries","severity":"warning","verdict":"PASS","notes":"no boundaries.yaml configured","ts":"2026-06-23T14:41:11.978Z"}
+{"event":"step_completed","step":"validate","verdict":"PASS","ts":"2026-06-23T14:41:20.144Z"}
