@@ -36,13 +36,24 @@ def _by_id(records):
 
 def _check_register_list_round_trip(make_adapter: MakeAdapter) -> None:
     a = make_adapter()
+    # order_summary carries an opaque metadata bag (incl. a nested value) so every
+    # adapter's register->list round-trip is asserted to preserve it losslessly.
+    summary_md = {"migration_class": "scd2", "nested": {"k": [1, 2]}}
     a.register_entities([
         EntityRecord(id="model:stg_orders", entity_type="model"),
-        EntityRecord(id="model:order_summary", entity_type="model", upstreams=["model:stg_orders"]),
+        EntityRecord(
+            id="model:order_summary",
+            entity_type="model",
+            upstreams=["model:stg_orders"],
+            metadata=summary_md,
+        ),
     ])
     listed = _by_id(a.list_entities())
     assert set(listed) == {"model:stg_orders", "model:order_summary"}
     assert listed["model:order_summary"].upstreams == ["model:stg_orders"]
+    assert listed["model:order_summary"].metadata == summary_md
+    # An entity registered without a bag round-trips as {} (back-compat).
+    assert listed["model:stg_orders"].metadata == {}
 
 
 def _check_entity_dedupe(make_adapter: MakeAdapter) -> None:
