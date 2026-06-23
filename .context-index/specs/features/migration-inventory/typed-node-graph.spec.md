@@ -1,12 +1,22 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "982c1c5"
+  files:
+    - extensions/data-migration/engine/inventory/__init__.py
+    - extensions/data-migration/engine/inventory/errors.py
+    - extensions/data-migration/engine/inventory/graph.py
+    - extensions/data-migration/engine/tests/test_inventory_graph.py
+    - extensions/data-migration/engine/tests/test_inventory_graph_fixture_target.py
+    - extensions/data-migration/engine/tests/test_inventory_graph_guard.py
+  computed-at: "2026-06-23T14:57:35.125Z"
 ---
 
 # Live Spec: Typed-node InventoryGraph + chokepoint
