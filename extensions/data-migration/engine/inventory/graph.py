@@ -52,6 +52,44 @@ class _Node:
 class InventoryGraph:
     """Typed-node + directed-edge view, rebuilt from the store on every construction."""
 
+    # -- public construction ----------------------------------------------
+
+    def __init__(self, store) -> None:
+        """Build the graph from ``store`` — a pure function of the store contents.
+
+        Two iterative passes (no recursion, so a deep/wide graph cannot exhaust the
+        Python stack):
+
+        1. **Node pass.** Read every record via ``store.read()`` and add one
+           ``entity`` node per record through the chokepoint, carrying ``id``,
+           ``entity_type``, and ``metadata`` as attributes.
+        2. **Edge pass.** For each record's declared upstreams, add a directed
+           ``downstream -> upstream`` edge (self-edge drop + dangling-placeholder
+           materialization are layered on in Task 4).
+        """
+        self._init_empty()
+        records = store.read()
+
+        # Pass 1 (iterative): one entity node per record, via the chokepoint only.
+        for rec in records:
+            self._add_typed_node(
+                rec.id,
+                "entity",
+                entity_type=rec.entity_type,
+                metadata=rec.metadata,
+                placeholder=False,
+            )
+
+        # Pass 2 (iterative): downstream -> upstream edges.
+        for rec in records:
+            for upstream in rec.upstreams:
+                self._add_edge(rec.id, upstream)
+
+    @classmethod
+    def from_store(cls, store) -> "InventoryGraph":
+        """Construct an :class:`InventoryGraph` from an inventory store."""
+        return cls(store)
+
     # -- internal construction helpers ------------------------------------
 
     def _init_empty(self) -> None:
@@ -95,6 +133,15 @@ class InventoryGraph:
         )
         if placeholder:
             self._placeholders.add(node_id)
+
+    def _add_edge(self, downstream: str, upstream: str) -> None:
+        """Record a directed ``downstream -> upstream`` edge.
+
+        Self-edge drop and dangling-upstream placeholder materialization are layered
+        on this in Task 4. In v1 construction every upstream is expected to resolve to
+        an already-added node by the time this runs.
+        """
+        self._edges.add((downstream, upstream))
 
     # -- node accessors ---------------------------------------------------
 

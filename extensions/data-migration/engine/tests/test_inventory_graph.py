@@ -95,3 +95,81 @@ def InventoryGraph_ref():
     from inventory.graph import InventoryGraph
 
     return InventoryGraph
+
+
+# ---------------------------------------------------------------------------
+# Shared test helper: seed the store, then build the graph from it.
+# ---------------------------------------------------------------------------
+
+
+def _build_graph(tmp_path, records):
+    """Seed ``inventory.jsonl`` from ``records`` and build the graph from the store."""
+    from inventory.graph import InventoryGraph
+
+    store_dir = tmp_path / "inventory"
+    store_dir.mkdir(parents=True, exist_ok=True)
+    (store_dir / "inventory.jsonl").write_text(
+        to_canonical_jsonl(records), encoding="utf-8"
+    )
+    store = InventoryStore(project_root=tmp_path, store_dir="inventory")
+    return InventoryGraph.from_store(store)
+
+
+# ---------------------------------------------------------------------------
+# Task 3: construction — entity nodes + downstream->upstream edges (iterative).
+# ---------------------------------------------------------------------------
+
+
+def test_each_entity_becomes_one_entity_node_with_attrs(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:b", entity_type="table"),
+            StoreRecord(
+                id="table:a", entity_type="table", upstreams=["table:b"],
+                metadata={"k": "v"},
+            ),
+        ],
+    )
+    assert g.node_type("table:a") == "entity"
+    assert g.entity_type("table:a") == "table"
+    assert g.metadata("table:a") == {"k": "v"}
+    assert g.node_count() == 2
+
+
+def test_upstream_becomes_downstream_to_upstream_edge(tmp_path):
+    g = _build_graph(
+        tmp_path,
+        records=[
+            StoreRecord(id="table:b", entity_type="table"),
+            StoreRecord(id="table:a", entity_type="table", upstreams=["table:b"]),
+        ],
+    )
+    assert g.has_edge("table:a", "table:b")  # downstream -> upstream
+    assert not g.has_edge("table:b", "table:a")
+
+
+def test_rebuild_is_identical_pure_function(tmp_path):
+    recs = [StoreRecord(id="table:a", entity_type="table")]
+    g1 = _build_graph(tmp_path, records=recs)
+    g2 = _build_graph(tmp_path, records=recs)
+    assert g1.nodes() == g2.nodes()
+    assert g1.edges() == g2.edges()
+
+
+def test_construction_is_iterative_on_deep_chain(tmp_path):
+    # A deep linear chain (a0 -> a1 -> ... -> aN). Recursive construction would risk a
+    # RecursionError; iterative construction must build it cleanly.
+    depth = 2000
+    records = [StoreRecord(id="table:a0", entity_type="table")]
+    for i in range(1, depth):
+        records.append(
+            StoreRecord(
+                id=f"table:a{i}", entity_type="table",
+                upstreams=[f"table:a{i - 1}"],
+            )
+        )
+    g = _build_graph(tmp_path, records=records)
+    assert g.node_count() == depth
+    assert g.edge_count() == depth - 1
+    assert g.has_edge("table:a1999", "table:a1998")
