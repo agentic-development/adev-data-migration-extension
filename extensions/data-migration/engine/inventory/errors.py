@@ -1,0 +1,64 @@
+"""Named error codes and the exit-code convention for the inventory store.
+
+Every store failure surfaces as a :class:`StoreError` carrying a named ``code``, a
+human-readable ``message``, and an ``exit_code`` following the engine-wide
+convention (0 success/no-op, 1 usage/argument error, 2 validation/fail-fast). The
+store raises only validation/fail-fast failures, which use exit code 2 — mirroring
+``phase_contract_errors.py`` and ``backends/errors.py``.
+
+Constitution Principle 6 ("Fail visibly, never silently"): a failure always carries
+exactly one named code; callers match on ``code``, never on message text.
+
+Constitution Principle 4 ("Credentials by name only") / the bounded-echo rule: any
+value surfaced in an error message is routed through ``bound_echo`` (<=128 chars,
+printable-only). ``metadata`` values are opaque and never echoed, so a literal token
+written into the bag can never leak through an error string.
+"""
+
+from __future__ import annotations
+
+# Reuse the phase-contract bounded-echo helper rather than duplicate it (single
+# definition of the <=128-char printable-only rule across the engine).
+from phase_contract_errors import bound_echo
+
+# ---------------------------------------------------------------------------
+# Named error-code constants. The string value equals the identifier so that the
+# rendered ``CODE:message`` form is stable and greppable.
+# ---------------------------------------------------------------------------
+DUPLICATE_ENTITY_ID = "DUPLICATE_ENTITY_ID"
+INVALID_ENTITY_ID = "INVALID_ENTITY_ID"
+INVALID_METADATA = "INVALID_METADATA"
+MALFORMED_JSONL = "MALFORMED_JSONL"
+SCHEMA_MIGRATION_FAILED = "SCHEMA_MIGRATION_FAILED"
+
+# Validation / fail-fast failures map to exit code 2 under the 0/1/2 convention.
+DEFAULT_EXIT_CODE = 2
+
+__all__ = [
+    "DUPLICATE_ENTITY_ID",
+    "INVALID_ENTITY_ID",
+    "INVALID_METADATA",
+    "MALFORMED_JSONL",
+    "SCHEMA_MIGRATION_FAILED",
+    "DEFAULT_EXIT_CODE",
+    "StoreError",
+    "bound_echo",
+]
+
+
+class StoreError(Exception):
+    """A named, exit-coded inventory-store failure.
+
+    Renders as ``CODE:message`` so failures are visible and matchable by code. The
+    message is bounded + printable-only via :func:`bound_echo` so an oversize or
+    control-char-bearing value (e.g. an offending id) cannot break the rendered form.
+    """
+
+    def __init__(self, code: str, message: str = "", exit_code: int = DEFAULT_EXIT_CODE):
+        self.code = code
+        self.message = bound_echo(message)
+        self.exit_code = exit_code
+        super().__init__(f"{code}:{self.message}")
+
+    def __str__(self) -> str:
+        return f"{self.code}:{self.message}"
