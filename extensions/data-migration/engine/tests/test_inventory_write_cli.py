@@ -11,6 +11,7 @@ import json
 import pytest
 
 from inventory.record import StoreRecord, to_canonical_jsonl
+from inventory.write_cli import main
 
 
 def _seed_store(tmp_path, entities):
@@ -60,8 +61,6 @@ def test_inventory_exports_cycle_and_secret_codes():
 
 
 def test_unknown_verb_is_usage_error():
-    from inventory.write_cli import main
-
     with pytest.raises(SystemExit) as exc:
         main(["bogus-verb"])
     assert exc.value.code == 2  # argparse usage error
@@ -69,11 +68,51 @@ def test_unknown_verb_is_usage_error():
 
 def test_set_metadata_emits_json_summary(tmp_path, capsys):
     _seed_store(tmp_path, [("table:a", "table", [])])
-    from inventory.write_cli import main
-
     rc = main(["set-metadata", "table:a", "owner=team", "--project-root", str(tmp_path)])
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
     assert out["operation"] == "set-metadata"
     assert out["id"] == "table:a"
     assert out["dry_run"] is False
+
+
+# -- Task 5: idempotent add-dep / remove-dep --------------------------------
+
+
+def test_add_dep_adds_edge(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", []), ("table:b", "table", [])])
+    rc = main(["add-dep", "table:a", "table:b", "--project-root", str(tmp_path)])
+    assert rc == 0
+    assert "table:b" in _read_record(tmp_path, "table:a")["upstreams"]
+
+
+def test_add_dep_existing_is_noop(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", ["table:b"]), ("table:b", "table", [])])
+    rc = main(["add-dep", "table:a", "table:b", "--project-root", str(tmp_path)])
+    assert rc == 0  # idempotent no-op
+    assert _read_record(tmp_path, "table:a")["upstreams"] == ["table:b"]
+
+
+def test_remove_dep_removes_edge(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", ["table:b"]), ("table:b", "table", [])])
+    rc = main(["remove-dep", "table:a", "table:b", "--project-root", str(tmp_path)])
+    assert rc == 0
+    assert _read_record(tmp_path, "table:a")["upstreams"] == []
+
+
+def test_remove_dep_missing_is_noop(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", []), ("table:b", "table", [])])
+    rc = main(["remove-dep", "table:a", "table:b", "--project-root", str(tmp_path)])
+    assert rc == 0  # idempotent no-op
+
+
+def test_add_dep_dry_run_writes_nothing(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", []), ("table:b", "table", [])])
+    main(["add-dep", "table:a", "table:b", "--dry-run", "--project-root", str(tmp_path)])
+    assert _read_record(tmp_path, "table:a")["upstreams"] == []
+
+
+def test_set_metadata_dry_run_writes_nothing(tmp_path):
+    _seed_store(tmp_path, [("table:a", "table", [])])
+    main(["set-metadata", "table:a", "k=v", "--dry-run", "--project-root", str(tmp_path)])
+    assert _read_record(tmp_path, "table:a")["metadata"] == {}
