@@ -94,7 +94,7 @@ phase work itself**. Both are idempotent and resume from disk + backend state.
 | Idempotency + resume/until/dry-run modes | resume from any phase; stop at a phase; read-only plan | must-have | v1 | validated |
 | Parallel dispatch by dependency graph | advance independent units up to `--max-parallel` | should-have | v1 | validated |
 | Bootstrap→orchestrate handoff | verify seeded entities; print the exact handoff command | must-have | v1 | validated |
-| Bootstrap writes inventory store | upsert carried entities into the `engine/inventory` store (JSONL truth + DB) as source of truth before the task-backend projection; subset-safe; idempotent; `--dry-run` | must-have | v1 | implemented |
+| Bootstrap writes inventory store | upsert carried entities into the `engine/inventory` store (JSONL truth + DB) as source of truth before the task-backend projection; subset-safe; idempotent; `--dry-run` | must-have | v1 | validated |
 | `pipeline` macro dispatch | Expand a `pipeline` phase into the adev sub-pipeline `/adev:specify → /adev:review-specs → /adev:plan → /adev:route → /adev:implement → /adev:validate`; one sub-step per turn; resumable; stamp the phase on completion | must-have | v1 | implemented |
 
 ## Deferred Capabilities
