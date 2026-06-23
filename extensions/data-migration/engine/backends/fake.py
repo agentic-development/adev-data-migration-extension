@@ -23,6 +23,7 @@ from .types import (
     EntityRecord,
     PhaseState,
     validate_entity_id,
+    validate_metadata,
 )
 
 _VALID_STATES = {s.value for s in PhaseState}
@@ -45,6 +46,7 @@ class FakeBackend:
         result = RegisterResult()
         for ent in entities:
             validate_entity_id(ent.id)
+            validate_metadata(ent.metadata)
             for up in ent.upstreams:
                 validate_entity_id(up)
         for ent in entities:
