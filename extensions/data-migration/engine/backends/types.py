@@ -12,12 +12,13 @@ Id grammar (normative, from the spec):
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from .errors import INVALID_ENTITY_ID, BackendError
+from .errors import INVALID_ENTITY_ID, INVALID_METADATA, BackendError
 
 # Two-part entity-id grammar. A single anchored pattern enforces exactly one
 # colon, a lowercase-leading entity_type, and a non-empty slug.
@@ -64,6 +65,10 @@ class EntityRecord:
     phase_status: Optional[str] = None
     state: Optional[str] = None
     blocked_reason: Optional[str] = None
+    # Opaque, additive consumer bag; defaults to {} so legacy construction and
+    # legacy persisted records both read as empty (back-compat). The engine never
+    # reads its keys (Principle 3); the only guard is JSON-serializability.
+    metadata: Dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -90,3 +95,21 @@ def validate_entity_id(entity_id: str) -> str:
         echo = "" if not isinstance(entity_id, str) else entity_id[:_ID_ECHO_LIMIT]
         raise BackendError(INVALID_ENTITY_ID, echo)
     return entity_id
+
+
+def validate_metadata(metadata: Dict[str, object]) -> Dict[str, object]:
+    """Return ``metadata`` unchanged if every value is JSON-serializable.
+
+    Raises ``BackendError(INVALID_METADATA, <key>)`` (exit 2) naming the first
+    offending key. The bag is never inspected for semantics — only that it
+    round-trips through JSON (Principle 6: a non-serializable value fails
+    visibly, never silently coerced or dropped). Mirrors the inventory store's
+    ``_validate_metadata`` so the canonical record and the store agree.
+    """
+
+    for key, value in metadata.items():
+        try:
+            json.dumps(value)
+        except (TypeError, ValueError):
+            raise BackendError(INVALID_METADATA, str(key)) from None
+    return metadata

@@ -18,6 +18,7 @@ from .conformance import run_conformance
 from .errors import (
     BACKEND_PROJECTION_ERROR,
     INVALID_ENTITY_ID,
+    INVALID_METADATA,
     INVALID_STATE,
     STATUS_SINK_UNAVAILABLE,
     UNKNOWN_BACKEND,
@@ -39,6 +40,7 @@ from .types import (
     EntityRecord,
     PhaseState,
     validate_entity_id,
+    validate_metadata,
 )
 
 __all__ = [
@@ -46,6 +48,7 @@ __all__ = [
     "BackendError",
     "UNKNOWN_BACKEND",
     "INVALID_ENTITY_ID",
+    "INVALID_METADATA",
     "INVALID_STATE",
     "STATUS_SINK_UNAVAILABLE",
     "BACKEND_PROJECTION_ERROR",
@@ -55,6 +58,7 @@ __all__ = [
     "PhaseState",
     "BlockedReason",
     "validate_entity_id",
+    "validate_metadata",
     # roles
     "EntitySource",
     "StatusSink",
