@@ -1,12 +1,17 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "076adeb"
+  files:
+    - extensions/data-migration/engine/tests/test_inventory_access_surface_guard.py
+  computed-at: "2026-06-23T16:42:49.989Z"
 ---
 
 # Live Spec: Access-surface guard (centralization invariant enforcement)
