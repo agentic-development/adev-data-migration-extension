@@ -6,6 +6,14 @@
 # realization is PyYAML's SafeLoader (used exclusively via yaml.safe_load — never
 # yaml.load). This dependency was approved by the operator as an explicit exception
 # to the stdlib-first guidance.
+#
+# rustworkx is a second operator-approved exception, but an OPTIONAL one: it provides a
+# Rust-backed graph-algorithm acceleration plus extended graph-native algorithms (SCC,
+# centrality) for the pluggable inventory graph backend. It is declared ONLY under
+# [project.optional-dependencies] (the "graph" extra) and is NEVER a hard runtime
+# dependency — the mandatory stdlib backend implements the full core algorithm set, so
+# the engine installs and passes every gate with zero compiled dependencies. The
+# rustworkx backend is selected only when `import rustworkx` succeeds (see ADR 0001).
 
 [project]
 name = "data-migration-engine"
@@ -19,4 +27,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
+]
+# OPTIONAL graph-algorithm acceleration. Installing this extra activates the rustworkx
+# backend; without it the stdlib backend is used. Never a hard runtime dependency.
+graph = [
+  "rustworkx>=0.14",
 ]

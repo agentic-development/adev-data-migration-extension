@@ -11,6 +11,11 @@ stack:
   framework: adev extension (Claude Code plugin)
   database: none
   test_runner: pytest, node:test
+  # Hard runtime dependency (operator-approved stdlib-first exception): PyYAML (safe
+  # phase-contract parsing). Optional acceleration: rustworkx (engine "graph" extra) —
+  # activates the Rust-backed inventory graph backend; the stdlib backend is the
+  # mandatory default and the core stays stdlib-only. See ADR 0001.
+  optional_dependencies: rustworkx (graph-algorithm acceleration; never required for correctness)
 
 # ============================================================================
 # Deployment Targets
