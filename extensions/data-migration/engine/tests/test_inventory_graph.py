@@ -6,8 +6,6 @@ drop, dangling-upstream placeholder materialization, the build summary, and the
 purity/idempotency contract (pure function of the store).
 """
 
-from pathlib import Path
-
 import pytest
 
 from inventory.errors import INVALID_NODE_TYPE, StoreError

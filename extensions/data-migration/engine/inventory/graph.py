@@ -30,7 +30,7 @@ out of scope here (provided by the pluggable backend, separate spec).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Set, Tuple
+from typing import Dict, Set, Tuple
 
 from .errors import INVALID_NODE_TYPE, StoreError
 
