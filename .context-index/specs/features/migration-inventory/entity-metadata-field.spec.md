@@ -1,12 +1,28 @@
 ---
 charter: migration-inventory
-status: review-passed
+status: implemented
 kind: behavioral
 milestone: v1
 created: 2026-06-23
 updated: 2026-06-23
 revision: 2
 charter-revision: 2
+source-manifest:
+  sha: "8d27e44"
+  files:
+    - .context-index/specs/features/task-backends/charter.md
+    - extensions/data-migration/engine/backends/__init__.py
+    - extensions/data-migration/engine/backends/adev_native.py
+    - extensions/data-migration/engine/backends/beads.py
+    - extensions/data-migration/engine/backends/conformance.py
+    - extensions/data-migration/engine/backends/errors.py
+    - extensions/data-migration/engine/backends/fake.py
+    - extensions/data-migration/engine/backends/tests/test_adev_native.py
+    - extensions/data-migration/engine/backends/tests/test_beads.py
+    - extensions/data-migration/engine/backends/tests/test_metadata.py
+    - extensions/data-migration/engine/backends/tests/test_metadata_opacity.py
+    - extensions/data-migration/engine/backends/types.py
+  computed-at: "2026-06-23T14:35:13.691Z"
 ---
 
 # Live Spec: EntityRecord metadata bag

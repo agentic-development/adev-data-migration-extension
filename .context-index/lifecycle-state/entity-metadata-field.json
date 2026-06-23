@@ -1,0 +1,33 @@
+{
+  "spec": ".context-index/specs/features/migration-inventory/entity-metadata-field.spec.md",
+  "milestone": null,
+  "status": "in_progress",
+  "steps": [
+    {
+      "name": "review",
+      "status": "skipped",
+      "timestamp": "2026-06-23T14:14:55.300Z"
+    },
+    {
+      "name": "plan",
+      "status": "completed",
+      "timestamp": "2026-06-23T14:24:03.911Z",
+      "verdict": "plan-created"
+    },
+    {
+      "name": "route",
+      "status": "skipped",
+      "timestamp": "2026-06-23T14:24:03.972Z"
+    },
+    {
+      "name": "implement",
+      "status": "pending"
+    },
+    {
+      "name": "validate",
+      "status": "pending"
+    }
+  ],
+  "started": "2026-06-23T14:14:55.236Z",
+  "updated": "2026-06-23T14:24:03.972Z"
+}
