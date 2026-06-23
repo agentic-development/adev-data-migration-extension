@@ -39,6 +39,10 @@ BACKEND_UNSUPPORTED = "BACKEND_UNSUPPORTED"
 # rustworkx not installed) or an unknown backend name is forced. Named, no silent
 # fallback (Principle 1: hard-stop on an unresolved selection). Exit code 2.
 BACKEND_UNAVAILABLE = "BACKEND_UNAVAILABLE"
+# Raised by the read CLI (``inventory_query``) when a verb targets an entity id that is
+# not present in the graph. Fail visibly naming the missing id rather than emitting an
+# empty/ambiguous result (Principle 6). Exit code 2.
+ENTITY_NOT_FOUND = "ENTITY_NOT_FOUND"
 
 # Validation / fail-fast failures map to exit code 2 under the 0/1/2 convention.
 DEFAULT_EXIT_CODE = 2
@@ -52,6 +56,7 @@ __all__ = [
     "SCHEMA_MIGRATION_FAILED",
     "BACKEND_UNSUPPORTED",
     "BACKEND_UNAVAILABLE",
+    "ENTITY_NOT_FOUND",
     "DEFAULT_EXIT_CODE",
     "StoreError",
     "bound_echo",
