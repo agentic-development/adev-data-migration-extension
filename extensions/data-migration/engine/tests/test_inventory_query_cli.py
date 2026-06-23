@@ -188,7 +188,6 @@ def test_dry_run_writes_nothing(tmp_path):
     from inventory.query_cli import main
 
     _chain(tmp_path)
-    db = tmp_path / "inventory" / "inventory.db"
     # First, a non-dry read materializes the DB.
     main(["ready", "--project-root", str(tmp_path), "--store-dir", "inventory"])
     # A dry-run invocation must not write new state.
