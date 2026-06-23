@@ -92,11 +92,68 @@ def run(args: argparse.Namespace) -> int:
 
 
 def _dispatch(args, store, graph, backend):
-    """Resolve the verb to its JSON-serializable result dict."""
+    """Resolve the verb to its JSON-serializable result dict.
+
+    Id-taking verbs **probe existence first** (``ENTITY_NOT_FOUND``) before computing,
+    so a query on an absent id fails visibly rather than returning an empty/ambiguous
+    result (Principle 6). The transitive verb (``requires``) runs cycle detection up
+    front so a ``DEPENDENCY_CYCLE`` surfaces as exit 2.
+    """
     verb = args.command
+
     if verb == "metrics":
         return {"metrics": backend.metrics()}
+
+    if verb == "ready":
+        return {"ready": backend.ready()}
+
+    # Id-taking verbs from here on.
+    node_id = args.id
+    _require_node(graph, node_id)
+
+    if verb == "upstream":
+        return {"upstream": backend.upstream(node_id)}
+
+    if verb == "downstream":
+        return {"downstream": backend.downstream(node_id)}
+
+    if verb == "requires":
+        # Transitive upstream closure. Detect a cycle first so the named
+        # DEPENDENCY_CYCLE surfaces (exit 2) instead of a silently-bounded closure.
+        backend.detect_cycle()
+        return {"requires": backend.ancestors(node_id)}
+
+    if verb == "deps":
+        # Declared dependency edges, read from the entity's own StoreRecord (distinct
+        # from the one-hop graph upstream, which would also include materialized
+        # placeholders — deps is exactly what the record declares).
+        record = _find_record(store, node_id)
+        upstreams = sorted(record.upstreams) if record else []
+        return {"deps": upstreams}
+
+    if verb == "show":
+        record = _find_record(store, node_id)
+        return {
+            "id": node_id,
+            "entity_type": graph.entity_type(node_id),
+            "upstreams": sorted(record.upstreams) if record else [],
+            "metadata": graph.metadata(node_id),
+            "placeholder": graph.is_placeholder(node_id),
+        }
+
     raise StoreError("UNKNOWN_COMMAND", verb)  # pragma: no cover - argparse-restricted
+
+
+def _find_record(store, node_id: str):
+    """Return the ``StoreRecord`` for ``node_id`` from the store, or ``None``.
+
+    A graph node may be a materialized placeholder (a dangling upstream with no record);
+    such a node has no declared deps, hence ``None`` here yields an empty deps list.
+    """
+    for record in store.read():
+        if record.id == node_id:
+            return record
+    return None
 
 
 def _require_node(graph, node_id: str) -> None:
