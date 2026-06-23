@@ -125,7 +125,7 @@ phase work itself — making it the load-bearing contract the `migrate-bootstrap
 | Backend status projection | Project phase status + dependency edges through the `task-backends` interface | must-have | v1 | validated |
 | Macro-phase (`pipeline`) resolution | `next_action` resolves a `pipeline`-kind phase to its next adev sub-step (for resumable macro expansion by the orchestrator) | must-have | v1 | validated |
 | Path-safety guard | Reject `..`, absolute escapes, and unresolved symlinks on every contract/log/arg path | must-have | v1 | implemented |
-| Engine reads topology from the inventory store | Source the entity set + upstreams from the `engine/inventory` store via an `InventoryStoreSource` (EntitySource impl); task backend demoted to projection sink | must-have | v1 | implemented |
+| Engine reads topology from the inventory store | Source the entity set + upstreams from the `engine/inventory` store via an `InventoryStoreSource` (EntitySource impl); task backend demoted to projection sink | must-have | v1 | validated |
 
 ## Deferred Capabilities
 

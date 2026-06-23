@@ -21,6 +21,7 @@ source-manifest:
     - extensions/data-migration/engine/tests/test_next_action.py
     - extensions/data-migration/engine/tests/test_next_action_fixture_target.py
   computed-at: "2026-06-05T12:44:48.629Z"
+drift_detected: true
 ---
 
 ## Behavioral Contract
