@@ -1,8 +1,11 @@
 """``phase_ready`` CLI tests: frontier membership, terminal exclusion, the
-readiness-gate hold/release, and idempotent byte-identical reads.
+readiness-gate hold/release, idempotent byte-identical reads, and the store-backed
+default source (``--store-dir``).
 
 The CLI is driven through ``run(args, source=...)`` with an injected ``FakeBackend``
-so no concrete backend or network is touched.
+for the gate/terminal/idempotency cases (no concrete backend or network touched). The
+default source — when none is injected — is now an ``InventoryStoreSource`` reading the
+inventory store at ``--store-dir`` (default ``inventory``).
 """
 
 import json
@@ -10,6 +13,8 @@ import json
 import phase_ready
 from backends.fake import FakeBackend
 from backends.types import EntityRecord
+from inventory.record import StoreRecord
+from inventory.store import InventoryStore
 from lifecycle_log import append_transition
 
 
@@ -141,3 +146,65 @@ def test_idempotent_byte_identical_reads(tmp_path, capsys):
     phase_ready.run(_args(tmp_path, contract, log_dir), source=be)
     second = capsys.readouterr().out
     assert first == second
+
+
+# ---------------------------------------------------------------------------
+# Store-backed default source (--store-dir). No injected source -> the CLI
+# constructs an InventoryStoreSource reading the inventory store.
+# ---------------------------------------------------------------------------
+
+
+def _store_args(tmp_path, contract, log_dir, store_dir):
+    return phase_ready._build_parser().parse_args(
+        [
+            "--project-root",
+            str(tmp_path),
+            "--contract",
+            str(contract),
+            "--log-dir",
+            str(log_dir),
+            "--store-dir",
+            store_dir,
+        ]
+    )
+
+
+def test_default_source_reads_store(tmp_path, capsys):
+    contract = _contract(tmp_path)
+    log_dir = _log_dir(tmp_path)
+    # Seed the inventory store (NOT a backend); the CLI default source must read it.
+    InventoryStore(tmp_path, "inventory").write(
+        [
+            StoreRecord(id="ingestion_pipeline:stg_orders", entity_type="ingestion_pipeline"),
+            StoreRecord(
+                id="transformation_pipeline:order_summary",
+                entity_type="transformation_pipeline",
+                upstreams=["ingestion_pipeline:stg_orders"],
+            ),
+        ]
+    )
+    _stamp(tmp_path, log_dir, "ingestion_pipeline:stg_orders", "VERIFY")
+
+    # No source injected: default = InventoryStoreSource over --store-dir.
+    code = phase_ready.run(_store_args(tmp_path, contract, log_dir, "inventory"))
+    assert code == 0
+    rows = {r["entity"]: r["next_phase"] for r in json.loads(capsys.readouterr().out)["frontier"]}
+    assert rows["transformation_pipeline:order_summary"] == "MODEL"
+
+
+def test_empty_store_empty_frontier_exit0(tmp_path, capsys):
+    contract = _contract(tmp_path)
+    log_dir = _log_dir(tmp_path)
+    # An absent/empty store yields an empty frontier, reported, exit 0 (not an error).
+    code = phase_ready.run(_store_args(tmp_path, contract, log_dir, "inventory"))
+    assert code == 0
+    assert json.loads(capsys.readouterr().out)["frontier"] == []
+
+
+def test_no_backend_flag(tmp_path):
+    # Topology no longer comes from the task backend: the misleading --backend flag is
+    # removed from this read CLI.
+    import pytest
+
+    with pytest.raises(SystemExit):
+        phase_ready._build_parser().parse_args(["--backend", "fake"])

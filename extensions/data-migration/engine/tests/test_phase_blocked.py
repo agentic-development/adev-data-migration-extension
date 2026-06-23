@@ -11,6 +11,8 @@ import dependency_graph as dg
 import phase_blocked
 from backends.fake import FakeBackend
 from backends.types import EntityRecord
+from inventory.record import StoreRecord
+from inventory.store import InventoryStore
 from lifecycle_log import append_transition
 
 
@@ -185,3 +187,64 @@ def test_grouped_counted_sets_shape(tmp_path, capsys):
         assert key in out
     for key in ("dangling_upstreams", "no_driver", "upstream_not_ready"):
         assert out["counts"][key] == len(out[key])
+
+
+# ---------------------------------------------------------------------------
+# Store-backed default source (--store-dir).
+# ---------------------------------------------------------------------------
+
+
+def _store_args(tmp_path, contract, log_dir, store_dir):
+    return phase_blocked._build_parser().parse_args(
+        [
+            "--project-root",
+            str(tmp_path),
+            "--contract",
+            str(contract),
+            "--log-dir",
+            str(log_dir),
+            "--store-dir",
+            store_dir,
+        ]
+    )
+
+
+def test_default_source_reads_store(tmp_path, capsys):
+    contract = _contract(tmp_path)
+    log_dir = _log_dir(tmp_path)
+    # Seed the store; default source (no injection) reads it via --store-dir.
+    InventoryStore(tmp_path, "inventory").write(
+        [
+            StoreRecord(id="ingestion_pipeline:stg_orders", entity_type="ingestion_pipeline"),
+            StoreRecord(
+                id="transformation_pipeline:order_summary",
+                entity_type="transformation_pipeline",
+                upstreams=["ingestion_pipeline:stg_orders"],
+            ),
+        ]
+    )
+    _stamp(tmp_path, log_dir, "ingestion_pipeline:stg_orders", "LOAD")  # below VERIFY
+
+    code = phase_blocked.run(_store_args(tmp_path, contract, log_dir, "inventory"))
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    unr = {r["entity"] for r in out["upstream_not_ready"]}
+    assert "transformation_pipeline:order_summary" in unr
+
+
+def test_empty_store_empty_blocked_exit0(tmp_path, capsys):
+    contract = _contract(tmp_path)
+    log_dir = _log_dir(tmp_path)
+    code = phase_blocked.run(_store_args(tmp_path, contract, log_dir, "inventory"))
+    assert code == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["counts"]["upstream_not_ready"] == 0
+    assert out["counts"]["dangling_upstreams"] == 0
+    assert out["counts"]["no_driver"] == 0
+
+
+def test_no_backend_flag(tmp_path):
+    import pytest
+
+    with pytest.raises(SystemExit):
+        phase_blocked._build_parser().parse_args(["--backend", "fake"])
