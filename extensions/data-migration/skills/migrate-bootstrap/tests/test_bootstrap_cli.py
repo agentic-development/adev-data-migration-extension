@@ -134,6 +134,88 @@ def test_main_end_to_end_registers(tmp_path, monkeypatch, capsys):
     assert summary["charter"] == "mig"
 
 
+# -- store wiring: CLI constructs the InventoryStore and threads it -----------
+
+
+def _write_drivers_pkg(tmp_path):
+    pkg = tmp_path / "migration_drivers"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "dbt.py").write_text(textwrap.dedent("""\
+        from backends.types import EntityRecord
+        def make_enumerate_driver():
+            def _e(_cfg):
+                return [EntityRecord(id="dbt_model:a", entity_type="dbt_model", upstreams=[]),
+                        EntityRecord(id="dbt_model:b", entity_type="dbt_model", upstreams=[])]
+            return _e
+        def make_lineage_driver():
+            def _l(entity):
+                return ["dbt_model:a"] if entity.id == "dbt_model:b" else []
+            return _l
+    """))
+
+
+def _write_store_charter(tmp_path, backend="fake"):
+    return _write_charter(tmp_path, textwrap.dedent(f"""\
+        ---
+        status: draft
+        bootstrap:
+          enumerate_driver: "migration_drivers.dbt:make_enumerate_driver"
+          lineage_driver: "migration_drivers.dbt:make_lineage_driver"
+          backend: {{ backend: {backend} }}
+        ---
+        # Migration Charter: mig
+    """))
+
+
+def test_main_populates_inventory_store_from_config_dir(tmp_path, monkeypatch, capsys):
+    _write_drivers_pkg(tmp_path)
+    rel = _write_store_charter(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    rc = bootstrap_cli.main(["--charter", rel, "--project-root", str(tmp_path)])
+    assert rc == 0
+    # The store landed under the default 'inventory/' dir (a root descendant).
+    jsonl = tmp_path / "inventory" / "inventory.jsonl"
+    assert jsonl.exists()
+    lines = [line for line in jsonl.read_text().splitlines() if line]
+    assert len(lines) == 2  # both carried entities
+    summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert summary["store"]["created"] == 2
+
+
+def test_main_dry_run_writes_no_store(tmp_path, monkeypatch, capsys):
+    _write_drivers_pkg(tmp_path)
+    rel = _write_store_charter(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    rc = bootstrap_cli.main(
+        ["--charter", rel, "--project-root", str(tmp_path), "--dry-run"]
+    )
+    assert rc == 0
+    assert not (tmp_path / "inventory" / "inventory.jsonl").exists()
+    summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert summary["dry_run"] is True
+    assert summary["store"]["created"] == 2  # intended writes reported
+
+
+def test_main_store_path_escape_exits_two(tmp_path, monkeypatch, capsys):
+    _write_drivers_pkg(tmp_path)
+    rel = _write_charter(tmp_path, textwrap.dedent("""\
+        ---
+        status: draft
+        bootstrap:
+          enumerate_driver: "migration_drivers.dbt:make_enumerate_driver"
+          lineage_driver: "migration_drivers.dbt:make_lineage_driver"
+          backend: { backend: fake }
+          store_dir: "../escape"
+        ---
+        # Migration Charter: mig
+    """))
+    monkeypatch.syspath_prepend(str(tmp_path))
+    rc = bootstrap_cli.main(["--charter", rel, "--project-root", str(tmp_path)])
+    assert rc == 2
+    assert "PATH_ESCAPE" in capsys.readouterr().err
+
+
 # -- board-isolation guard: refuse adev-native + a pipeline driver ------------
 #
 # adev-native stores the migration registry on the project's own task board; a

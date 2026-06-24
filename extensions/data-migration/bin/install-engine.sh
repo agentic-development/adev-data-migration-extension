@@ -120,13 +120,22 @@ BOOTSTRAP_SRC="${EXT_ROOT}/skills/migrate-bootstrap/bootstrap.py"
 BOOTSTRAP_CLI_SRC="${EXT_ROOT}/skills/migrate-bootstrap/bootstrap_cli.py"
 ORCHESTRATE_SRC="${EXT_ROOT}/skills/migrate-orchestrate/orchestrate.py"
 CONTRACT_SRC="${EXT_ROOT}/contracts/migration-phases.yaml"
+# The inventory store + its read/write CLIs ride along inside the engine tree
+# (copied wholesale below); assert they are present so a partial extraction is
+# caught fail-fast rather than yielding a half-installed inventory.
+INVENTORY_SRC="${ENGINE_SRC}/inventory"
+INVENTORY_QUERY_SRC="${ENGINE_SRC}/bin/inventory_query.py"
+INVENTORY_WRITE_SRC="${ENGINE_SRC}/bin/inventory_write.py"
 
 if [ ! -d "${ENGINE_SRC}" ] \
+    || [ ! -d "${INVENTORY_SRC}" ] \
+    || [ ! -f "${INVENTORY_QUERY_SRC}" ] \
+    || [ ! -f "${INVENTORY_WRITE_SRC}" ] \
     || [ ! -f "${BOOTSTRAP_SRC}" ] \
     || [ ! -f "${BOOTSTRAP_CLI_SRC}" ] \
     || [ ! -f "${ORCHESTRATE_SRC}" ] \
     || [ ! -f "${CONTRACT_SRC}" ]; then
-    die "ENGINE_SOURCE_MISSING" "engine sources / helper scripts / contract not found under ${EXT_ROOT}"
+    die "ENGINE_SOURCE_MISSING" "engine sources / inventory / helper scripts / contract not found under ${EXT_ROOT}"
 fi
 
 # ── Copy the engine-owned payload into <consumer>/.context-index/scripts/ ───
@@ -168,6 +177,24 @@ cp "${ORCHESTRATE_SRC}" "${SCRIPTS_DIR}/skills/migrate-orchestrate/orchestrate.p
 mkdir -p "${SCRIPTS_DIR}/contracts"
 cp "${CONTRACT_SRC}" "${SCRIPTS_DIR}/contracts/migration-phases.yaml"
 
+# ── Inventory store: gitignore the derived (regenerable) SQLite index ───────
+# The canonical inventory.jsonl is the git-tracked source of truth; the derived
+# inventory.db (+ WAL/SHM sidecars) is rebuilt on demand from it and must never
+# be committed. Append the ignore block to the consumer's .gitignore exactly
+# once (idempotent via a marker line; consumer-owned existing entries untouched).
+GITIGNORE="${CONSUMER_ARG}/.gitignore"
+INVENTORY_IGNORE_MARK="# data-migration: inventory derived index (regenerable — do not commit)"
+if ! { [ -f "${GITIGNORE}" ] && grep -qF "${INVENTORY_IGNORE_MARK}" "${GITIGNORE}"; }; then
+    {
+        printf '\n%s\n' "${INVENTORY_IGNORE_MARK}"
+        printf '%s\n' 'inventory/inventory.db'
+        printf '%s\n' 'inventory/inventory.db-wal'
+        printf '%s\n' 'inventory/inventory.db-shm'
+    } >> "${GITIGNORE}"
+fi
+
 # ── Structured JSON summary on stdout ───────────────────────────────────────
-printf '{"status":"ok","target":"%s","copied":["engine","skills/migrate-bootstrap/bootstrap.py","skills/migrate-bootstrap/bootstrap_cli.py","skills/migrate-orchestrate/orchestrate.py","contracts/migration-phases.yaml"]}\n' \
-    "${SCRIPTS_DIR}"
+# The inventory package + its read/write CLIs are part of the engine tree copied
+# above; they are listed explicitly so the inventory install surface is visible.
+printf '{"status":"ok","target":"%s","copied":["engine","engine/inventory","engine/bin/inventory_query.py","engine/bin/inventory_write.py","skills/migrate-bootstrap/bootstrap.py","skills/migrate-bootstrap/bootstrap_cli.py","skills/migrate-orchestrate/orchestrate.py","contracts/migration-phases.yaml"],"inventory_store_gitignore":"%s"}\n' \
+    "${SCRIPTS_DIR}" "${GITIGNORE}"
