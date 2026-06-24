@@ -46,6 +46,35 @@ def test_copies_engine_helpers_and_contract(tmp_path):
     assert (scripts / "skills" / "migrate-orchestrate" / "orchestrate.py").exists()
     # phase-contract template landed
     assert (scripts / "contracts" / "migration-phases.yaml").exists()
+    # the inventory store package + its read/write CLIs landed (inside the engine tree)
+    assert (scripts / "engine" / "inventory" / "store.py").exists()
+    assert (scripts / "engine" / "bin" / "inventory_query.py").exists()
+    assert (scripts / "engine" / "bin" / "inventory_write.py").exists()
+    # the derived inventory index is gitignored in the consumer
+    gitignore = (consumer / ".gitignore").read_text()
+    assert "inventory/inventory.db" in gitignore
+    assert "inventory/inventory.db-wal" in gitignore
+    assert "inventory/inventory.db-shm" in gitignore
+
+
+def test_inventory_gitignore_is_idempotent(tmp_path):
+    consumer = _make_consumer(tmp_path)
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    gitignore = (consumer / ".gitignore").read_text()
+    # the ignore block is appended exactly once across re-runs (marker not duplicated)
+    assert gitignore.count("inventory derived index") == 1
+    assert gitignore.count("inventory/inventory.db\n") == 1
+
+
+def test_inventory_gitignore_preserves_existing_entries(tmp_path):
+    consumer = _make_consumer(tmp_path)
+    (consumer / ".gitignore").write_text("*.log\n/build/\n")
+    assert subprocess.run(["bash", str(SCRIPT), str(consumer)]).returncode == 0
+    gitignore = (consumer / ".gitignore").read_text()
+    # pre-existing consumer entries survive; the inventory block is appended
+    assert "*.log" in gitignore and "/build/" in gitignore
+    assert "inventory/inventory.db" in gitignore
 
 
 def test_missing_arg_rejected(tmp_path):
@@ -206,6 +235,10 @@ def test_readme_documents_two_step_and_extension_points():
     # the five extension points a consumer supplies (named in SKILL_BY_PHASE)
     for point in ("source-enumeration", "lineage", "artifact-generation", "CI", "probe"):
         assert point in readme.lower() or point in readme, point
+    # the inventory store install surface is documented (package + CLIs + gitignore)
+    assert "inventory_query.py" in readme
+    assert "inventory_write.py" in readme
+    assert "inventory/inventory.db" in readme
     # credentials by name only — no inlined secret-looking literals (Principle 4)
     assert "Bearer " not in readme
     # no AI-attribution content (Principle 5)

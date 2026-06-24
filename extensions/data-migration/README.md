@@ -51,15 +51,25 @@ consumer's `.context-index/scripts/`:
 
 - the Python **state-machine engine** (`engine/` — `next_action.py`,
   `phase_ready.py`, `probe_phase.py`, `get_phase.py`, … plus `backends/`);
+- the **inventory store** package (`engine/inventory/`) and its read/write CLIs
+  (`engine/bin/inventory_query.py`, `engine/bin/inventory_write.py`);
 - the skills' **helper scripts** (`migrate-bootstrap/bootstrap.py`,
   `migrate-orchestrate/orchestrate.py`);
 - the **phase-contract template** (`contracts/migration-phases.yaml`).
+
+It also appends an idempotent block to the consumer's `.gitignore` so the
+**derived** inventory index (`inventory/inventory.db` + WAL/SHM) is never
+committed — the canonical `inventory/inventory.jsonl` stays git-tracked.
 
 Resulting layout in the consumer:
 
 ```
 <consumer-root>/.context-index/scripts/
 ├── engine/                       # the runnable state-machine engine
+│   ├── inventory/                # inventory store (JSONL truth + SQLite index)
+│   └── bin/
+│       ├── inventory_query.py    # read CLI  (ready/deps/show/metrics/lineage…)
+│       └── inventory_write.py    # write CLI (set-metadata/add-dep/remove-dep)
 ├── skills/
 │   ├── migrate-bootstrap/bootstrap.py
 │   └── migrate-orchestrate/orchestrate.py
@@ -159,8 +169,11 @@ mutate it through two CLIs. The task backend (beads / adev-native / json) is a
 The JSONL is canonical (id-sorted, key-sorted, byte-stable) so it **merges
 cleanly across branches** — the only possible conflict is two people editing the
 *same* entity. The `.db` is a disposable read accelerator rebuilt from the JSONL
-on any change (so a `git pull` is picked up automatically). Add to your
-`.gitignore`:
+on any change (so a `git pull` is picked up automatically).
+
+`bin/install-engine.sh` **adds the derived-index ignore block to your
+`.gitignore` automatically** (idempotently). If you set the store up by hand,
+add it yourself:
 
 ```gitignore
 inventory/inventory.db
@@ -269,7 +282,8 @@ cd /tmp/eval-consumer
 # 1. Install the extension's provides.* surfaces (skills + domain + governance + samples).
 adev extension install <path-to>/extensions/data-migration   # stamps .context-index/
 
-# 2. Bootstrap the engine + helper scripts + phase-contract template.
+# 2. Bootstrap the engine + inventory store CLIs + helper scripts + contract.
+#    (also gitignores the derived inventory.db in the consumer, idempotently)
 bash <path-to>/extensions/data-migration/bin/install-engine.sh /tmp/eval-consumer
 
 # The engine is now runnable from the consumer's scripts dir:
@@ -280,8 +294,7 @@ python /tmp/eval-consumer/.context-index/scripts/engine/next_action.py --help
 #      /migrate-bootstrap     # enumerate → lineage → write inventory store → register
 #      /migrate-orchestrate   # walk each entity through its phases (probe → dispatch)
 
-# 4. Inspect the inventory the bootstrap populated (and gitignore the derived DB):
-echo 'inventory/inventory.db*' >> .gitignore
+# 4. Inspect the inventory the bootstrap populated (the derived DB is already gitignored by step 2):
 python .context-index/scripts/engine/bin/inventory_query.py metrics --store-dir inventory
 python .context-index/scripts/engine/bin/inventory_query.py ready   --store-dir inventory
 python .context-index/scripts/engine/bin/inventory_query.py lineage --format dot --store-dir inventory
